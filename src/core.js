@@ -257,5 +257,22 @@
   C.restyle = (game, style, key) => { for (const l of C.texts(game)) if (l.style === style.id) l[key] = style[key]; };
   C.dropStyle = (game, id) => { for (const l of C.texts(game)) if (l.style === id) l.style = ''; game.styles = game.styles.filter((s) => s.id !== id); };
 
+  // ---- copying layers to another deck or side ----
+  C.copiesFor = (layers, from, to, newId) => {
+    const k = Math.min(1, to.w / from.w, to.h / from.h), r = (n) => +(n * k).toFixed(2);
+    return layers.map((l) => {
+      const c = { ...l, id: newId() };
+      if (k === 1) return c;
+      for (const key of ['x', 'y', 'w', 'h', 'sw', 'radius']) if (key in c) c[key] = r(c[key]);
+      if (c.type === 'text' && !c.style) c.size = r(c.size);
+      return c;
+    });
+  };
+  // The sheet columns these layers read that exist where they come from and not where they go.
+  C.columnsNeeded = (layers, from, to) => {
+    const used = layers.flatMap((l) => [...['text', 'src', 'icon', 'fill', 'stroke', 'color'].flatMap((k) => C.columnsIn(l[k])), l.showIf]);
+    return from.filter((c) => used.includes(c) && !to.includes(c));
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);

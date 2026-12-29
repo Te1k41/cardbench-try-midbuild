@@ -134,3 +134,18 @@ test('styles: a text takes a style, a change reaches every user, and dropping it
   assert.equal(C.styleName([{ name: 'Title' }, { name: 'Title 2' }], 'Title'), 'Title 3');
   assert.equal(C.styleName([], '   '), 'Style');
 });
+
+test('copying to another deck: new ids, made smaller only where they would not fit, and the columns they need', () => {
+  const t = { id: 'a', type: 'text', text: '{Name} {Typo}', size: 20, x: 10, y: 20, w: 40, h: 10, showIf: 'Cost', style: '' };
+  const box = { id: 'b', type: 'rect', fill: '{Colour}', stroke: '', sw: 1, radius: 2, x: 0, y: 0, w: 60, h: 80, showIf: '' };
+  let n = 0;
+  const id = () => `n${++n}`;
+  const same = C.copiesFor([t, box], { w: 60, h: 80 }, { w: 70, h: 120 }, id);
+  assert.deepEqual(same, [{ ...t, id: 'n1' }, { ...box, id: 'n2' }]);
+  const small = C.copiesFor([t, box, { ...t, style: 's' }], { w: 60, h: 80 }, { w: 30, h: 60 }, id);
+  assert.deepEqual([small[0].x, small[0].y, small[0].w, small[0].h, small[0].size], [5, 10, 20, 5, 10]);
+  assert.deepEqual([small[1].w, small[1].h, small[1].sw, small[1].radius], [30, 40, 0.5, 1]);
+  assert.equal(small[2].size, 20, 'the size of a styled text belongs to the style');
+  assert.deepEqual([t.x, t.id], [10, 'a'], 'the originals stay');
+  assert.deepEqual(C.columnsNeeded([t, box], ['Name', 'Cost', 'Colour'], ['Colour']), ['Name', 'Cost']);
+});

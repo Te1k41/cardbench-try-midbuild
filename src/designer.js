@@ -226,7 +226,7 @@ const Design = App.views.design = {
         ${App.game.styles.length && Design.picked().every((a) => a.type === 'text') ? Design.styleBox(Design.picked()) : ''}
         <h3>Line up</h3><div class="row">${[['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([v, n]) => `<button data-align="${v}">${n}</button>`).join('')}</div>
         <h3>Space evenly</h3><div class="row">${[['x', 'Space across'], ['y', 'Space down']].map(([v, n]) => `<button data-space="${v}" ${Design.picked().filter((a) => !a.lock).length < 3 ? 'disabled title="Select three or more"' : ''}>${n}</button>`).join('')}</div>
-        <div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+        <div class="row"><button data-d="duplayer">Copy</button><button data-d="copyto">Copy to…</button><button data-d="dellayer" class="danger">Delete</button></div>`;
       return;
     }
     if (!l) {
@@ -257,7 +257,7 @@ const Design = App.views.design = {
     box.innerHTML = `${list}<h2>Layer</h2><label>Name<input data-l="name" value="${esc(l.name)}"></label>${own}
       <div class="four">${num('x', 'Left')}${num('y', 'Top')}${num('w', 'Width')}${num('h', 'Height')}</div><div class="two">${num('rot', 'Turn, °', 5)}${num('opacity', 'Solid, %', 5)}</div>
       <label>Show it<select data-l="showIf"><option value="">on every card</option>${p.cols.map((c) => `<option value="${esc(c)}" ${l.showIf === c ? 'selected' : ''}>only when “${esc(c)}” is filled in</option>`).join('')}</select></label>
-      <div class="row">${[['centre', 'Centre on card'], ['fill', 'Fill the card']].map(([v, n]) => `<button data-d="${v}" ${l.lock ? 'disabled title="Unlock the layer to move it"' : ''}>${n}</button>`).join('')}<button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+      <div class="row">${[['centre', 'Centre on card'], ['fill', 'Fill the card']].map(([v, n]) => `<button data-d="${v}" ${l.lock ? 'disabled title="Unlock the layer to move it"' : ''}>${n}</button>`).join('')}<button data-d="duplayer">Copy</button><button data-d="copyto">Copy to…</button><button data-d="dellayer" class="danger">Delete</button></div>`;
   },
   input(e) {
     const t = e.target, p = Design.p, d = t.dataset;
@@ -473,6 +473,19 @@ const Design = App.views.design = {
       },
       unlinkstyle: () => { Design.change(() => { l.style = ''; }); Design.props(); },
       delstyle: () => { const name = g.styles.find((s) => s.id === l.style).name; Design.change(() => C.dropStyle(g, l.style)); Design.props(); App.toast(`Style “${name}” deleted. The texts look as before. Ctrl+Z brings it back.`); },
+      copyto: async () => {
+        const gone = Design.picked(), places = g.pieces.flatMap((to) => ['front', 'back'].filter((s) => to !== p || s !== Design.side).map((s) => [to, s]));
+        const r = await App.dialog(gone.length === 1 ? `Copy “${gone[0].name}” to…` : `Copy ${gone.length} layers to…`, `<label>Where<select name="to">${places.map(([to, s], i) => `<option value="${i}">${esc(to.name)}, ${s}</option>`).join('')}</select></label><p class="hint">What is here stays as it is.</p>`, [['Cancel', ''], ['Copy', 'ok', 'main']]);
+        if (!r.v) return;
+        const [to, side] = places[r.data.to], added = C.columnsNeeded(gone, p.cols, to.cols);
+        Design.change(() => {
+          to.cols.push(...added);
+          for (const row of to.rows) for (const c of added) row.v[c] = '';
+          to[side].layers.push(...C.copiesFor(gone, p, to, C.uid));
+        });
+        if (to === p) Design.grid();
+        App.toast(`${gone.length === 1 ? '1 layer' : `${gone.length} layers`} copied to “${to.name}”, ${side}.${added.length ? ` Added to its sheet: ${added.join(', ')}.` : ''}`);
+      },
       centre: () => { Design.change(() => { l.x = +((p.w - l.w) / 2).toFixed(2); l.y = +((p.h - l.h) / 2).toFixed(2); }); all(); },
       fill: () => { Design.change(() => Object.assign(l, { x: -3, y: -3, w: p.w + 6, h: p.h + 6, rot: 0 })); all(); },
       duplayer: () => { const n = Design.picked().map((a) => ({ ...a, id: C.uid(), name: a.name + ' copy', x: a.x + 2, y: a.y + 2 })); Design.change(() => p[Design.side].layers.push(...n)); Design.ids = n.map((a) => a.id); all(); },

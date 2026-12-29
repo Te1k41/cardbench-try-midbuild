@@ -70,4 +70,27 @@ require('./browser.js')(async ({ see, sleep, get, click, press, shot, button, ro
   const first = await get("App.game.pieces[0].front.layers.find((l) => l.name === 'Needs').size");
   see('changing it there changes the first deck too', first === 18, first);
   await shot('3-second-deck');
+
+  // Copying layers to another deck.
+  await click(await button('Catch deck24'));
+  const state = () => get("JSON.stringify([App.game.pieces[0].front.layers, App.game.pieces[0].cols, App.game.pieces.map((p) => [p.cols.join(), p.front.layers.length])])");
+  const events = () => get("(() => { const p = App.game.pieces[2]; return { cols: p.cols.join(), rows: p.rows.map((r) => Object.keys(r.v).join()), layers: p.front.layers.map((l) => l.name).join(), ids: new Set(App.game.pieces.flatMap((q) => q.front.layers.map((l) => l.id))).size === App.game.pieces.flatMap((q) => q.front.layers).length }; })()");
+  const was = await state(), before3 = await events();
+  await click(await row('Picture field')); await click(await row('Points'), true);
+  await click(await button('Copy to…'));
+  await click(await dialogButton('Cancel'));
+  see('Cancel copies nothing', await state() === was, await events());
+  await click(await button('Copy to…'));
+  await choose('dialog select', 'Events, front');
+  await shot('4-copy-to');
+  await click(await dialogButton('Copy'));
+  const got = await events();
+  see('the layers appear in the other deck, with ids of their own', got.layers === before3.layers + ',Picture field,Points' && got.ids, got);
+  see('the columns they read are added there, empty', got.cols === 'Name,Rules,Points,Colour' && await get("App.game.pieces[2].rows.every((r) => r.v.Points === '' && r.v.Colour === '')"), got);
+  see('the originals stay', await get("Design.p.name === 'Catch deck' && Design.p.front.layers.length") === JSON.parse(was)[0].length, await get('Design.p.front.layers.length'));
+  await press('z', 90, 2);
+  see('one undo takes the copies and the columns back', await state() === was, await events());
+  await press('y', 89, 2);
+  await click(await button('Events1'));
+  await shot('5-copied');
 });
