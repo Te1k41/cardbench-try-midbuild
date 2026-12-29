@@ -108,6 +108,20 @@ dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shad
 .icons,.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.icons button{display:grid;justify-items:center;gap:4px;padding:10px 2px;font-size:12px}.pics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.pic{position:relative}.pic button:first-child{width:100%;display:grid;gap:4px;padding:6px}.pic img{width:100%;height:100px;object-fit:contain}.pic span{overflow:hidden;text-overflow:ellipsis;font-size:12px}.pic .x{position:absolute;right:4px;top:4px;padding:0 7px}.search{display:flex;flex-wrap:wrap;gap:10px}.search button{padding:4px}
 @media(max-width:1250px){#status{display:none}#status.bad{display:block}.top #gname{width:120px}nav button{padding:0 9px}.sheetbar .hint,.v-sketch .bar .hint{display:none}}
 @media(max-width:1000px){.v-design{grid-template-columns:180px minmax(0,1fr) 230px}.v-dice{grid-template-columns:1fr}.top{overflow-x:auto}}
+/* A phone: one column, and the page scrolls down instead of running off to the right. */
+@media(max-width:700px){
+.in-game #app{grid-template-columns:minmax(0,1fr)}
+.top{flex-wrap:wrap;overflow:visible;padding:0 8px;row-gap:0}.top #gname{flex:1;min-width:0;width:auto}nav{order:9;width:100%;min-width:0;margin:0;overflow-x:auto;min-height:42px}nav button{flex:none}
+.v-table{grid-template-columns:minmax(0,1fr);grid-template-rows:52vh auto auto;overflow:auto}.v-table .hand{grid-row:2;min-height:150px}.v-table .right{grid-row:3;grid-column:1;border-left:0;overflow:visible}.hand .seats{flex-wrap:wrap}.hand .seats input{min-width:0;max-width:140px}.fan{overflow-x:auto}
+.ptbar{flex-wrap:wrap;gap:8px;padding:8px}.ptbar .main{min-width:0}
+.ptbody{display:block;overflow:auto}.ptbody>*{overflow:visible}
+.ptbody .palette{width:auto;flex-direction:row;flex-wrap:wrap;gap:6px;border-right:0}.palette h3,.palette p{width:100%;margin:2px 0}.palette .blk.new{width:auto;margin:0}
+.script{padding:10px}.hat{padding:10px}.blk .head{padding:6px}.blk select,.blk input{max-width:100%}.blk.holds>.stack{margin:0 4px 0 10px}
+.watch{display:block}.watch .controls{flex-wrap:wrap;padding:8px}.banner{margin:0 8px 8px}.felt.ptfelt{overflow:visible;padding:10px}.ptfelt .seats{grid-template-columns:minmax(0,1fr)}.ptbody .watch+.right{width:auto;border-left:0;overflow:visible}
+.results{padding:12px 8px}.tally th{white-space:normal}.tally td,.tally th{padding:6px 4px}.tally .share{display:none}
+}
+/* On a touch screen a swipe up or down over a block scrolls; a drag starts sideways. */
+@media(pointer:coarse){.blk{touch-action:pan-y}}
 @page{size:A4;margin:0}
 @media print{html,body,.in-game{height:auto;overflow:visible;background:#fff}.in-game #app{display:block}.top,.left,#checks,.sheetwrap>p,.toast,dialog{display:none!important}#view,.preview{display:block!important;padding:0;overflow:visible}.pages{display:block;zoom:1}.page{box-shadow:none;break-after:page;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheetwrap:last-child .page{break-after:auto}body:not(:has(.v-print)) #view{display:none!important}}
 </style>
@@ -334,7 +348,11 @@ dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shad
     if (boxes.length < 3) return out;
     const u = C.union(boxes), gap = (u[size] - boxes.reduce((n, b) => n + b[size], 0)) / (boxes.length - 1);
     let at = u[axis];
-    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i]) => { out[i][axis === 'x' ? 0 : 1] = at - b[axis]; at += b[size] + gap; });
+    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i], n) => {
+      // Too big together for the room they take: overlap in even steps, so that none is pushed out of it.
+      out[i][axis === 'x' ? 0 : 1] = (gap < 0 ? u[axis] + ((u[size] - b[size]) * n) / (boxes.length - 1) : at) - b[axis];
+      at += b[size] + gap;
+    });
     return out;
   };
 

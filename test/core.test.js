@@ -163,3 +163,16 @@ test('layouts: everything stays on the card at every size, and reads only its ow
   }
   assert.equal(C.layout('plain', 63.5, 88.9), null);
 });
+
+test('arranging: spacing layers that do not fit keeps every one inside the space they took', () => {
+  // A narrow one and two wide ones, together wider than their span: the gaps would be negative.
+  const boxes = [{ x: 4, y: 4, w: 10, h: 5 }, { x: 5, y: 12, w: 40, h: 5 }, { x: 6, y: 20, w: 40, h: 5 }], u = C.union(boxes);
+  for (const axis of ['x', 'y']) {
+    const tall = boxes.map((b) => (axis === 'x' ? b : { x: b.y, y: b.x, w: b.h, h: b.w })), span = C.union(tall), size = axis === 'x' ? 'w' : 'h';
+    C.space(tall, axis).forEach((move, i) => {
+      const at = tall[i][axis] + move[axis === 'x' ? 0 : 1];
+      assert.ok(at >= span[axis] - 1e-9 && at + tall[i][size] <= span[axis] + span[size] + 1e-9, `${axis}: layer ${i} at ${at}`);
+    });
+  }
+  assert.equal(u.x, 4);
+});

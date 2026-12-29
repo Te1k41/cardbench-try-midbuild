@@ -217,7 +217,11 @@
     if (boxes.length < 3) return out;
     const u = C.union(boxes), gap = (u[size] - boxes.reduce((n, b) => n + b[size], 0)) / (boxes.length - 1);
     let at = u[axis];
-    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i]) => { out[i][axis === 'x' ? 0 : 1] = at - b[axis]; at += b[size] + gap; });
+    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i], n) => {
+      // Too big together for the room they take: overlap in even steps, so that none is pushed out of it.
+      out[i][axis === 'x' ? 0 : 1] = (gap < 0 ? u[axis] + ((u[size] - b[size]) * n) / (boxes.length - 1) : at) - b[axis];
+      at += b[size] + gap;
+    });
     return out;
   };
 

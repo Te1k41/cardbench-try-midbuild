@@ -17,6 +17,27 @@ Make a card and dice game, play it on a table on your screen, change it. It runs
 | Playtest | Snap rule blocks together and watch the app play them, one step at a time, with 2 to 4 players. Play 1000 games to see who wins how often and how long a game takes. |
 | Print | Cards and tokens at real size on A4, with cut marks and matching backs, to play at a real table. |
 
+## Designing
+
+On **Cards & pieces**:
+
+- **Start from a layout** when you add a piece: title and text, picture and text, full picture with a name strip, big number, or a plain one.
+- **Arrange layers:** Shift-click or drag a box to pick several, then move them together, line them up or space them evenly. A dragged layer snaps to the others; hold Alt to stop that.
+- **Order and lock:** drag a name up or down the list. The padlock keeps a layer where it is.
+- **Text styles:** save the look of one text and give it to others. Change one and they all change, in every deck of the game.
+- **Copy to another deck:** pick layers and press **Copy to…**.
+
+## Playtest
+
+Say how your game is played by snapping blocks together, without typing code: draw, roll, choose a card, change a score or money, if, repeat, and when the game ends. The blocks can read your card sheet.
+
+- **Play** shows one game step by step, for 2 to 4 players, with your shuffled cards and your dice.
+- **Play 1000 games** shows how often each player wins and how long a game takes. You can watch the shortest, the longest, or one of each result.
+- Rules that never end are stopped, and the app says why.
+- Each player chooses cards by a habit you set, so the numbers show how those habits do, not how people would.
+
+The rules are saved with your game. The sample game has ready-made rules to start from. They are a shortened version: they leave out the Weather die and most special card texts.
+
 ## Printing
 
 Pieces print at real size on A4 (210 × 297 mm):
@@ -37,6 +58,7 @@ A size you set yourself prints too, if it fits on the page. An A3 board (420 × 
 
 ## Good to know
 
+- On a phone, **Play**, **Playtest** and **Dice & odds** fit the screen. The other pages need a wider one.
 - Games are kept inside the browser you use. Clearing that browser's site data deletes them, so use **Save to a file** now and then. That file is also how you move a game to another computer.
 - `{Name}` on a card shows the column "Name" of the sheet. `[sword]` shows an icon. `**word**` is bold.
 

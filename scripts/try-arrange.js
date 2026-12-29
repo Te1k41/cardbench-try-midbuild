@@ -110,4 +110,11 @@ require('./browser.js')(async ({ see, sleep, send, get, mouse, click, drag, pres
     const held = await layers(), on = await at(start['Big icon'].x + 9, start['Big icon'].y + 9);
     await drag(on, [on[0] + 30, on[1] + 30]);
     see('a locked layer does not move on the card', JSON.stringify((await layers())['Big icon']) === JSON.stringify(held['Big icon']), (await layers())['Big icon']);
+
+    // Layers that are wider together than their room: spacing them must not push one off the card.
+    for (const name of ['Name', 'Points', 'Needs', 'Rules']) await click(await row(name), name !== 'Name');
+    const outside = () => get("Design.picked().filter((a) => { const b = C.bounds(a); return b.x < 0 || b.x + b.w > Design.p.w || b.y < 0 || b.y + b.h > Design.p.h; }).map((a) => a.name)");
+    await click(await button('Space across'));
+    see('"Space across" keeps the card name and the rest on the card', (await picked()).split(',').length === 4 && !(await outside()).length, [await picked(), await outside()]);
+    await shot('7-spaced');
 });
