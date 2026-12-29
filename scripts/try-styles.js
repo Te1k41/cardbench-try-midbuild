@@ -56,4 +56,18 @@ require('./browser.js')(async ({ see, sleep, get, click, press, shot, button, ro
   await press('z', 90, 2);
   see('undo brings the style back', await styles() === 'Title', await styles());
   await shot('2-back');
+
+  // The same style in a second deck of the game.
+  await press('Escape', 27);
+  await click(await button('Add'));
+  await type('dialog input[name=n]', 'Events');
+  await click(await dialogButton('Add'));
+  await click(await row('Name'));
+  await choose('#props select[data-style]', 'Title');
+  see('a text in a second deck takes the same style', await get("Design.p.name === 'Events' && Design.layer.size") === 15, await get('Design.layer'));
+  await type('#props input[data-l=size]', '18');
+  // "Name" in the first deck was unlinked above, so "Needs" is one that still follows the style.
+  const first = await get("App.game.pieces[0].front.layers.find((l) => l.name === 'Needs').size");
+  see('changing it there changes the first deck too', first === 18, first);
+  await shot('3-second-deck');
 });
