@@ -1,46 +1,11 @@
 // Arranging layers, tried with a real mouse: node scripts/try-arrange.js [folder for pictures]
-// Opens Cardbench.html in a browser of its own with an empty profile, so no saved game is touched.
-const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), { pathToFileURL } = require('url');
-const pictures = process.argv[2], app = path.join(__dirname, '..', 'Cardbench.html');
-const browser = process.env.BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => fs.existsSync(f));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let failed = 0;
-const see = (what, ok, got = '') => { if (!ok) failed++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${what}${ok ? '' : ` ${JSON.stringify(got)}`}`); };
-
-async function main() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cardbench-try-'));
-  const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', '--window-size=1280,900', '--no-first-run', `--user-data-dir=${profile}`, pathToFileURL(app).href], { stdio: 'ignore' });
-  try {
-    const port = path.join(profile, 'DevToolsActivePort');
-    let page;
-    for (let i = 0; i < 100 && !page; i++) {
-      await sleep(100);
-      if (!fs.existsSync(port)) continue;
-      const list = await (await fetch(`http://127.0.0.1:${fs.readFileSync(port, 'utf8').split('\n')[0]}/json`)).json();
-      page = list.find((t) => t.type === 'page' && t.url.startsWith('file:'));
-    }
-    const ws = new WebSocket(page.webSocketDebuggerUrl), waiting = new Map();
-    await new Promise((r) => ws.addEventListener('open', r));
-    ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); waiting.get(m.id)?.(m); });
-    let n = 0;
-    const send = (method, params = {}) => new Promise((done, fail) => { waiting.set(++n, (m) => (m.error ? fail(new Error(m.error.message)) : done(m.result))); ws.send(JSON.stringify({ id: n, method, params })); });
-    const get = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || expression); return r.result.value; };
-    const mouse = (type, [x, y], shift) => send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, modifiers: shift ? 8 : 0 });
-    const click = async (at, shift) => { await mouse('mousePressed', at, shift); await mouse('mouseReleased', at, shift); await sleep(80); };
-    const drag = async (from, to, shift) => { await mouse('mousePressed', from, shift); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', [from[0] + (to[0] - from[0]) * i / 8, from[1] + (to[1] - from[1]) * i / 8], shift); await mouse('mouseReleased', to, shift); await sleep(120); };
-    const press = async (key, code, modifiers = 0) => { for (const type of ['rawKeyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, modifiers }); await sleep(80); };
-    const shot = async (name) => { if (!pictures) return; fs.mkdirSync(pictures, { recursive: true }); fs.writeFileSync(path.join(pictures, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64')); };
-    const centre = (selector) => get(`(() => { const r = ${selector}.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
-    const row = (name) => centre(`[...document.querySelectorAll('#layers button[data-layer]')].find((b) => b.textContent === '${name}')`);
+require('./browser.js')(async ({ see, sleep, send, get, mouse, click, drag, press, shot, centre, button, row, sample }) => {
     // A point on the card, in millimetres, as a point in the window.
     const at = (x, y) => get(`(() => { const r = document.querySelector('#card').getBoundingClientRect(); return [r.x + ${x} * Design.k, r.y + ${y} * Design.k]; })()`);
     const layers = () => get(`Object.fromEntries(Design.p[Design.side].layers.map((l) => [l.name, { x: l.x, y: l.y, w: l.w, h: l.h }]))`);
     const picked = () => get('Design.picked().map((l) => l.name).sort().join()');
 
-    for (let i = 0; i < 50 && !(await get(`!!document.querySelector('[data-h=sample]') || document.body.innerText.includes('Try the sample game')`)); i++) await sleep(100);
-    await click(await centre(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Try the sample game')`));
-    await sleep(600);
-    if (!(await get(`!!document.querySelector('#layers')`))) await click(await centre(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Cards & pieces')`));
+    await sample();
     const start = await layers();
 
     await click(await row('Name')); await click(await row('Points'), true);
@@ -80,7 +45,6 @@ async function main() {
     see('a click beside the card clears the selection', await picked() === '', await picked());
 
     // Lining up and equal gaps.
-    const button = (text) => centre(`[...document.querySelectorAll('#props button')].find((b) => b.textContent === '${text}')`);
     await click(await row('Name')); await click(await row('Rules'), true);
     see('with two selected, spacing is greyed out', await get(`[...document.querySelectorAll('#props [data-space]')].every((b) => b.disabled)`));
     await click(await row('Big icon'), true);
@@ -146,11 +110,4 @@ async function main() {
     const held = await layers(), on = await at(start['Big icon'].x + 9, start['Big icon'].y + 9);
     await drag(on, [on[0] + 30, on[1] + 30]);
     see('a locked layer does not move on the card', JSON.stringify((await layers())['Big icon']) === JSON.stringify(held['Big icon']), (await layers())['Big icon']);
-    ws.close();
-  } finally {
-    child.kill();
-  }
-  console.log(failed ? `${failed} failed` : 'all seen');
-  process.exitCode = failed ? 1 : 0;
-}
-main().catch((e) => { console.error(e.message); process.exitCode = 1; });
+});

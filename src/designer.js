@@ -195,6 +195,23 @@ const Design = App.views.design = {
   },
   numbers() { const l = Design.layer; if (l) for (const k of ['x', 'y', 'w', 'h']) { const i = $(`#props [data-l="${k}"]`); if (i) i.value = l[k]; } },
 
+  // ---- text styles ----
+  styleBox(texts) {
+    const g = App.game, same = texts.every((t) => t.style === texts[0].style) ? texts[0].style : null, style = g.styles.find((s) => s.id === same);
+    const users = style ? C.texts(g).filter((t) => t.style === style.id).length : 0;
+    const pick = g.styles.length ? `<label>Style<select data-style>${same === null ? '<option selected disabled>different ones</option>' : ''}<option value="" ${same === '' ? 'selected' : ''}>none</option>${g.styles.map((s) => `<option value="${esc(s.id)}" ${s.id === same ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : '';
+    if (texts.length > 1) return pick;
+    return pick + (style
+      ? `<p class="hint">${users === 1 ? 'Only this text uses' : `${users} texts use`} “${esc(style.name)}”. A change to font, size, colour or alignment here changes ${users === 1 ? 'the style' : 'all of them'}.</p><div class="row"><button type="button" data-d="unlinkstyle">Unlink</button><button type="button" data-d="delstyle" class="danger">Delete style</button></div>`
+      : '<button type="button" data-d="savestyle">Save as style…</button>');
+  },
+  // One setting of one layer. In a styled text it is the style that changes, and every text with it.
+  set(l, k, v) {
+    l[k] = v;
+    const style = l.style && C.STYLE.includes(k) && App.game.styles.find((s) => s.id === l.style);
+    if (style) { style[k] = v; C.restyle(App.game, style, k); }
+  },
+
   // ---- settings on the right ----
   props() {
     const g = App.game, p = Design.p, l = Design.layer, box = $('#props');
@@ -206,6 +223,7 @@ const Design = App.views.design = {
     const count = Design.picked().length;
     if (count > 1) {
       box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p>
+        ${App.game.styles.length && Design.picked().every((a) => a.type === 'text') ? Design.styleBox(Design.picked()) : ''}
         <h3>Line up</h3><div class="row">${[['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([v, n]) => `<button data-align="${v}">${n}</button>`).join('')}</div>
         <h3>Space evenly</h3><div class="row">${[['x', 'Space across'], ['y', 'Space down']].map(([v, n]) => `<button data-space="${v}" ${Design.picked().filter((a) => !a.lock).length < 3 ? 'disabled title="Select three or more"' : ''}>${n}</button>`).join('')}</div>
         <div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
@@ -224,6 +242,7 @@ const Design = App.views.design = {
     let own = '';
     if (l.type === 'text') {
       own = `<label>Text<textarea data-l="text" rows="4" id="ltext">${esc(l.text)}</textarea></label><div class="chips">${cols}<button type="button" data-d="icontext">Icon…</button></div>
+        ${Design.styleBox([l])}
         <label>Font<select data-l="font">${[...Object.keys(R.FONTS), ...g.fonts.map((f) => f.name)].map((f) => `<option ${f === l.font ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label><button data-d="font">Add a font file…</button>
         <div class="two">${num('size', 'Size, pt')}${color('color', 'Colour', l.color)}</div>
         <div class="two">${sel('align', 'Across', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']])}${sel('valign', 'Down', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']])}</div>
@@ -244,6 +263,12 @@ const Design = App.views.design = {
     const t = e.target, p = Design.p, d = t.dataset;
     if (d.cell != null) { if (e.type === 'input') Design.cell(t); return; }
     if (d.col != null) { if (e.type === 'change') Design.renameCol(d.col, t.value); return; }
+    if (d.style != null) {
+      if (e.type !== 'change') return;
+      const style = App.game.styles.find((s) => s.id === t.value);
+      Design.change(() => Design.picked().forEach((a) => { if (style) C.useStyle(a, style); else a.style = ''; }));
+      Design.props(); Design.draw(); return;
+    }
     if (d.swatch) { const i = $(`#props [data-l="${d.swatch}"]`); if (i.value !== t.value) { i.value = t.value; Design.input({ target: i, type: 'input' }); } return; }
     const k = d.l || d.p;
     if (!k || (e.type === 'change' && !t.matches('select, [type=checkbox]') && t.type !== 'number')) return;
@@ -256,7 +281,7 @@ const Design = App.views.design = {
     }
     const target = d.p ? p : k === 'bg' ? p[Design.side] : Design.layer;
     if (!target || target[k] === v) return;
-    Design.change(() => { target[k] = v; }, `${target.id || Design.side}.${k}`);
+    Design.change(() => { if (d.l) Design.set(target, k, v); else target[k] = v; }, `${target.id || Design.side}.${k}`);
     if (['fill', 'stroke', 'color', 'bg'].includes(k)) { const s = $(`#props [data-swatch="${k}"]`); if (s && /^#[0-9a-f]{6}$/i.test(v)) s.value = v; }
     if (k === 'name') Design.lists();
     if (['src', 'icon', 'fill', 'stroke', 'color', 'bg'].includes(k)) Design.grid();
@@ -354,6 +379,8 @@ const Design = App.views.design = {
     Design.change(() => {
       p.cols[i] = b;
       for (const r of p.rows) { r.v[b] = r.v[a] ?? ''; delete r.v[a]; }
+      // A style that takes its colour from this column follows the new name.
+      for (const style of App.game.styles) if ([...p.front.layers, ...p.back.layers].some((l) => l.style === style.id)) style.color = C.renameColumn(style.color, a, b);
       for (const s of ['front', 'back']) {
         p[s].bg = C.renameColumn(p[s].bg, a, b);
         for (const l of p[s].layers) { for (const k of ['text', 'src', 'icon', 'fill', 'stroke', 'color']) if (k in l) l[k] = C.renameColumn(l[k], a, b); if (l.showIf === a) l.showIf = b; }
@@ -437,7 +464,15 @@ const Design = App.views.design = {
       addcol: () => { Design.change(() => p.cols.push(Design.newCol())); Design.grid(); Design.props(); const i = $$('#grid [data-col]').at(-1); i.focus(); i.select(); },
       csv: () => App.download(`${App.fileName(p.name)}.csv`, '\ufeff' + C.toCSV([['Copies', ...p.cols], ...p.rows.map((r) => [String(r.n), ...p.cols.map((c) => r.v[c] ?? '')])]), 'text/csv'),
       picture: async () => { const n = await App.pickPicture(); if (n) Design.insert(n); }, icon: async () => { const n = await Design.pickIcon(); if (n) Design.insert(n); }, icontext: async () => { const n = await Design.pickIcon(); if (n) Design.insert(`[${n}]`); },
-      font: async () => { const [f] = await App.pick('.ttf,.otf,.woff,.woff2'); if (!f) return; const name = f.name.replace(/\.\w+$/, ''); if (!g.fonts.some((x) => x.name === name)) { const font = { name, data: (await App.readURL(f)).replace(/^data:[^;,]*/, 'data:font/ttf') }; g.fonts.push(font); await App.loadFont(font); } Design.change(() => { l.font = name; }); Design.props(); Design.draw(); },
+      font: async () => { const [f] = await App.pick('.ttf,.otf,.woff,.woff2'); if (!f) return; const name = f.name.replace(/\.\w+$/, ''); if (!g.fonts.some((x) => x.name === name)) { const font = { name, data: (await App.readURL(f)).replace(/^data:[^;,]*/, 'data:font/ttf') }; g.fonts.push(font); await App.loadFont(font); } Design.change(() => Design.set(l, 'font', name)); Design.props(); Design.draw(); },
+      savestyle: async () => {
+        const r = await App.dialog('Save as a style', '<p>Other texts can use this font, size, colour and alignment.</p><label>Name<input name="n" placeholder="Title, Rules…" maxlength="40"></label>', [['Cancel', ''], ['Save', 'ok', 'main']]);
+        if (!r.v) return;
+        Design.change(() => { const style = C.styleFrom(l, C.styleName(g.styles, r.data.n), C.uid()); g.styles.push(style); C.useStyle(l, style); });
+        Design.props();
+      },
+      unlinkstyle: () => { Design.change(() => { l.style = ''; }); Design.props(); },
+      delstyle: () => { const name = g.styles.find((s) => s.id === l.style).name; Design.change(() => C.dropStyle(g, l.style)); Design.props(); App.toast(`Style “${name}” deleted. The texts look as before. Ctrl+Z brings it back.`); },
       centre: () => { Design.change(() => { l.x = +((p.w - l.w) / 2).toFixed(2); l.y = +((p.h - l.h) / 2).toFixed(2); }); all(); },
       fill: () => { Design.change(() => Object.assign(l, { x: -3, y: -3, w: p.w + 6, h: p.h + 6, rot: 0 })); all(); },
       duplayer: () => { const n = Design.picked().map((a) => ({ ...a, id: C.uid(), name: a.name + ' copy', x: a.x + 2, y: a.y + 2 })); Design.change(() => p[Design.side].layers.push(...n)); Design.ids = n.map((a) => a.id); all(); },

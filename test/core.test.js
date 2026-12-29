@@ -116,3 +116,21 @@ test('arranging: dragging layers in the list changes what lies on top', () => {
   assert.deepEqual(C.reorder(list, ['front', 'back'], 'b', false), ['a', 'back', 'front', 'b'], 'several keep their order');
   assert.deepEqual(C.reorder(list, ['a'], 'a', true), list, 'dropped on itself');
 });
+
+test('styles: a text takes a style, a change reaches every user, and dropping it changes no look', () => {
+  const text = (id, o = {}) => ({ id, type: 'text', text: id, x: 1, font: 'Sans', size: 10, bold: false, italic: false, align: 'left', valign: 'top', color: '#000000', shrink: true, style: '', ...o });
+  const a = text('a', { size: 20, bold: true }), b = text('b'), c = text('c', { color: '#ff0000' }), box = { id: 'r', type: 'rect' };
+  const game = { styles: [], pieces: [{ front: { layers: [a, b, box] }, back: { layers: [] } }, { front: { layers: [] }, back: { layers: [c] } }] };
+  const title = C.styleFrom(a, C.styleName(game.styles, '  Title '), 's1');
+  game.styles.push(title);
+  assert.deepEqual([title.name, title.size, title.bold, title.text, title.x], ['Title', 20, true, undefined, undefined]);
+  for (const l of [a, b, c]) C.useStyle(l, title);
+  assert.deepEqual([b.size, b.bold, b.text, c.color, c.style], [20, true, 'b', '#000000', 's1']);
+  title.size = 30; c.color = '#00ff00';
+  C.restyle(game, title, 'size');
+  assert.deepEqual([a.size, b.size, c.size, c.color], [30, 30, 30, '#00ff00'], 'only what changed is passed on');
+  C.dropStyle(game, 's1');
+  assert.deepEqual([game.styles.length, a.style, c.style, c.size], [0, '', '', 30]);
+  assert.equal(C.styleName([{ name: 'Title' }, { name: 'Title 2' }], 'Title'), 'Title 3');
+  assert.equal(C.styleName([], '   '), 'Style');
+});

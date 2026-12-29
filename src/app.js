@@ -151,6 +151,7 @@ const App = {
   async open(id) {
     const g = await Store.get(id);
     if (!g) return App.home();
+    g.styles ||= []; // games saved before there were styles
     App.game = g; App.dirty = false; App.undo = { design: [], table: [] }; App.redo = { design: [], table: [] };
     Object.values(App.views).forEach((v) => v.reset?.());
     for (const f of g.fonts) await App.loadFont(f);

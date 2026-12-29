@@ -1,0 +1,59 @@
+// Text styles and reusing a design, tried in a real browser: node scripts/try-styles.js [folder for pictures]
+require('./browser.js')(async ({ see, sleep, get, click, press, shot, button, row, choose, type, sample }) => {
+  const dialogButton = (text) => button(text, "document.querySelector('dialog[open]')");
+  const text = (name) => get(`(() => { const l = [...Design.p.front.layers].find((x) => x.name === ${JSON.stringify(name)}); return { size: l.size, bold: l.bold, font: l.font, style: l.style, text: l.text }; })()`);
+  const styles = () => get('App.game.styles.map((s) => s.name).join()');
+  await sample();
+  const before = await text('Rules');
+
+  // Save "Name" as a style, and give it to two other texts.
+  await click(await row('Name'));
+  await click(await button('Save as style…'));
+  await click(await dialogButton('Cancel'));
+  see('Cancel saves no style', await styles() === '', await styles());
+  await click(await button('Save as style…'));
+  await type('dialog input[name=n]', 'Title');
+  await click(await dialogButton('Save'));
+  see('a style called Title is saved', await styles() === 'Title', await styles());
+  await click(await row('Needs')); await click(await row('Rules'), true);
+  await choose('#props select[data-style]', 'Title');
+  see('two texts take the style and keep their words', (await text('Rules')).size === 13 && (await text('Needs')).size === 13 && (await text('Rules')).text === before.text, [await text('Needs'), await text('Rules')]);
+  await press('z', 90, 2);
+  see('one undo takes it from both', (await text('Rules')).size === before.size && (await text('Rules')).style === '', await text('Rules'));
+  await press('y', 89, 2);
+
+  await press('Escape', 27); await click(await row('Name'));
+  see('the panel says how many texts use it', await get("document.querySelector('#props').innerText.includes('3 texts use')"), await get("document.querySelector('#props').innerText"));
+  await type('#props input[data-l=size]', '15');
+  const sizes = async () => [(await text('Name')).size, (await text('Needs')).size, (await text('Rules')).size].join();
+  see('changing the size changes all three', await sizes() === '15,15,15', await sizes());
+  await shot('1-style');
+  for (const [typed, what] of [['', 'an empty box'], ['abc', 'letters'], ['12,50', '12,50']]) {
+    await type('#props input[data-l=size]', typed);
+    const got = await sizes();
+    see(`${what} as a size keeps the three the same (${got})`, new Set(got.split(',')).size === 1 && Number(got.split(',')[0]) > 0, got);
+    await press('Tab', 9);
+  }
+  await type('#props input[data-l=size]', '15');
+
+  await click(await button('Unlink'));
+  await type('#props input[data-l=size]', '11');
+  see('after Unlink a change stays with one text', await sizes() === '11,15,15', await sizes());
+
+  // Kept after a reload, and by a saved file.
+  await sleep(1500);
+  const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return [g.styles.map((s) => s.name + ' ' + s.size).join(), C.texts(g).filter((l) => l.style === g.styles[0].id).length]; })()");
+  see('a saved file keeps the style and who uses it', file.join() === 'Title 15,2', file);
+  await get('location.reload()'); await sleep(800);
+  if (await get("[...document.querySelectorAll('button')].some((b) => b.textContent === 'Open')")) await click(await button('Open'));
+  await sleep(600);
+  see('the style is still there after a reload', await styles() === 'Title' && (await get("App.game.pieces[0].front.layers.find((l) => l.name === 'Rules').size")) === 15, await styles());
+
+  // Deleting it changes no look.
+  await click(await row('Rules'));
+  await click(await button('Delete style'));
+  see('Delete style leaves the texts as they looked', await styles() === '' && (await text('Rules')).size === 15 && (await text('Rules')).style === '', await text('Rules'));
+  await press('z', 90, 2);
+  see('undo brings the style back', await styles() === 'Title', await styles());
+  await shot('2-back');
+});

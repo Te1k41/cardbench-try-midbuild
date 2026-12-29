@@ -33,7 +33,7 @@ const Make = {
   layer(type, o = {}) {
     const base = { id: C.uid(), type, name: { text: 'Text', image: 'Picture', rect: 'Box', ellipse: 'Oval', icon: 'Icon' }[type], x: 8, y: 8, w: 30, h: 20, rot: 0, opacity: 100, hide: false, lock: false, showIf: '' };
     const more = {
-      text: { text: 'Your text', font: 'Sans', size: 10, bold: false, italic: false, align: 'left', valign: 'top', color: '#16213d', shrink: true, h: 10 },
+      text: { text: 'Your text', font: 'Sans', size: 10, bold: false, italic: false, align: 'left', valign: 'top', color: '#16213d', shrink: true, h: 10, style: '' },
       image: { src: '', fit: 'cover', radius: 0 },
       rect: { fill: '#dfe5f0', stroke: '', sw: 0, radius: 2 },
       ellipse: { fill: '#dfe5f0', stroke: '', sw: 0, w: 20 },
@@ -62,7 +62,7 @@ const Make = {
     return { id: C.uid(), name, ...size, cols, rows: rows || [Make.row({ [cols[0]]: name + ' 1' })], front: { bg: '#ffffff', layers: front }, back: { bg: '#24407a', layers: [] } };
   },
   die: (name, n, color = '#ffffff', ink = '#16213d', faces) => ({ id: C.uid(), name, color, ink, n: 1, faces: faces || Array.from({ length: n }, (_, i) => String(i + 1)) }),
-  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null }),
+  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], styles: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null }),
   blank(name) {
     const g = Make.game(name);
     g.pieces.push(Make.piece('Cards', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], [Make.row({ Name: 'First card', Rules: 'What does it do?' })]));
@@ -133,11 +133,15 @@ The game ends when the deck is empty. Most points wins; 3 coins are worth 1 poin
       return out;
     };
     const face = (f) => ({ bg: str(f?.bg, '#ffffff'), layers: (f?.layers || []).map(layer) });
+    // Styles come before the pieces, so that the texts still find them by their id.
+    const plain = Make.layer('text');
+    g.styles = (x.styles || []).filter(Boolean).map((s) => ({ id: id(s.id), name: str(s.name, 'Style'), ...Object.fromEntries(C.STYLE.map((k) => [k, typeof plain[k] === 'number' ? num(s[k], plain[k]) : typeof plain[k] === 'boolean' ? !!s[k] : str(s[k], plain[k])])) }));
     g.pieces = x.pieces.map((p) => ({
       id: id(p.id), name: str(p.name, 'Cards'), kind: ['card', 'token', 'tile', 'board'].includes(p.kind) ? p.kind : 'card', shape: ['rect', 'circle', 'hex'].includes(p.shape) ? p.shape : 'rect',
       w: num(p.w, 63.5, 5, 1200), h: num(p.h, 88.9, 5, 1200), radius: num(p.radius, 0, 0, 100), cols: (p.cols?.length ? p.cols : ['Name']).map(String), front: face(p.front), back: face(p.back),
       rows: (p.rows || []).map((r) => ({ id: id(r.id), n: C.copies(r.n), v: Object.fromEntries(Object.entries(r.v || {}).map(([k, v]) => [k, str(v)])) })),
     }));
+    for (const l of C.texts(g)) if (l.style && !g.styles.some((s) => s.id === l.style)) l.style = '';
     g.dice = x.dice.map((d) => ({ id: id(d.id), name: str(d.name, 'Die'), color: str(d.color, '#fff'), ink: str(d.ink, '#111'), n: num(d.n, 1, 0, 30), faces: (d.faces?.length ? d.faces : ['1', '2']).slice(0, 100).map((f) => str(f)) }));
     const s = x.sketch || {};
     g.sketch.notes = (s.notes || []).map((n) => ({ id: id(n.id), x: num(n.x, 40), y: num(n.y, 40), w: num(n.w, 190, 60, 900), h: num(n.h, 120, 50, 900), text: str(n.text), color: str(n.color, '#ffe27a') }));

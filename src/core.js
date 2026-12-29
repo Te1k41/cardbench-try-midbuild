@@ -243,5 +243,19 @@
     return out;
   };
 
+  // ---- text styles: one look, kept in the game and copied into every text that uses it ----
+  C.STYLE = ['font', 'size', 'bold', 'italic', 'color', 'align', 'valign', 'shrink'];
+  C.texts = (game) => game.pieces.flatMap((p) => [...p.front.layers, ...p.back.layers]).filter((l) => l.type === 'text');
+  C.styleName = (styles, wanted) => {
+    const base = String(wanted).trim().slice(0, 40) || 'Style';
+    let name = base, i = 2;
+    while (styles.some((s) => s.name === name)) name = `${base} ${i++}`;
+    return name;
+  };
+  C.styleFrom = (layer, name, id) => ({ id, name, ...Object.fromEntries(C.STYLE.map((k) => [k, layer[k]])) });
+  C.useStyle = (layer, style) => { for (const k of C.STYLE) layer[k] = style[k]; layer.style = style.id; };
+  C.restyle = (game, style, key) => { for (const l of C.texts(game)) if (l.style === style.id) l[key] = style[key]; };
+  C.dropStyle = (game, id) => { for (const l of C.texts(game)) if (l.style === id) l.style = ''; game.styles = game.styles.filter((s) => s.id !== id); };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);
