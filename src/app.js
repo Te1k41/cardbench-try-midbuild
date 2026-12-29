@@ -6,7 +6,7 @@ const ico = (n, s = 16) => `<svg class="ico" width="${s}" height="${s}" viewBox=
 
 const App = {
   game: null, tab: 'design', views: {}, undo: { design: [], table: [] }, redo: { design: [], table: [] }, lastKey: '', lastAt: 0, timer: 0, dirty: false,
-  TABS: [['sketch', 'Sketch'], ['design', 'Cards & pieces'], ['dice', 'Dice & odds'], ['table', 'Play'], ['print', 'Print']],
+  TABS: [['sketch', 'Sketch'], ['design', 'Cards & pieces'], ['dice', 'Dice & odds'], ['table', 'Play'], ['test', 'Playtest'], ['print', 'Print']],
 
   // ---- changes, undo and saving ----
   snap(scope) { const { assets, fonts, table, setup, rev, updated, ...rest } = App.game; return JSON.stringify(scope === 'table' ? table : rest); },

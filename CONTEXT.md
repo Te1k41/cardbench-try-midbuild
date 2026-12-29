@@ -11,7 +11,7 @@ Use these instead of doing the work by hand. Read a script only to change it.
 
 ## Test
 All must pass before a push.
-- `node --test`: 22 tests pass. They cover `src/core.js`, `scripts/check.js`, and that sizes in the README and the app have no decimals.
+- `node --test`: 27 tests pass. They cover `src/core.js`, `src/rules.js`, `scripts/check.js`, and that sizes in the README and the app have no decimals.
 - `npm run lint`: passes. Needs `npm install` once.
 - `node scripts/check-structure.mjs`: passes.
 
@@ -25,9 +25,9 @@ Use the verify skill: `.claude/skills/verify/SKILL.md`.
 Plain JavaScript without packages, put into one file by `node build.js`, so that it opens with a double click. npm is for the linter only. Outside services: none. A push to `master` publishes the app on GitHub Pages (`.github/workflows/pages.yml`), and the repository is public.
 
 ## Where things are
-- `src/`: the app. `index.html` lists the scripts in load order. `core.js` pure helpers, `store.js` saving and the sample game, `app.js` home, tabs, undo and dialogs, `designer.js`, `dice.js`, `sketch.js`, `table.js`, `print.js` one page each, `render.js` drawing, `icons.js`, `app.css`.
+- `src/`: the app. `index.html` lists the scripts in load order. `core.js` pure helpers, `store.js` saving and the sample game, `app.js` home, tabs, undo and dialogs, `designer.js`, `dice.js`, `sketch.js`, `table.js`, `print.js`, `playtest.js` one page each, `rules.js` the engine that plays block rules (no page in it), `render.js` drawing, `icons.js`, `app.css`.
 - `test/`: tests, new ones go here.
-- `scripts/`: the structure test, `check.js`, and `try-arrange.js` and `try-styles.js` (tries with a real mouse, through `browser.js`: arranging layers; styles and reuse).
+- `scripts/`: the structure test, `check.js`, and `try-arrange.js` and `try-styles.js` and `try-playtest.js` (tries with a real mouse, through `browser.js`: arranging layers; styles and reuse; the playtest).
 - `docs/`: what the product is for.
 - `build.js`: makes `Cardbench.html`. Run it after every change in `src/` and commit the result.
 - `TODO.md`: what is left to do.

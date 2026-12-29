@@ -49,7 +49,24 @@ nav{display:flex;align-self:stretch;margin:0 auto 0 4px}nav button{border:0;bord
 #layers li.after{box-shadow:0 2px 0 var(--main)}
 .mid{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-template-rows:minmax(200px,1fr) minmax(150px,38%);min-height:0}.bench{display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;min-height:0}.benchbar,.sheetbar,.bar{display:flex;gap:6px;align-items:center;padding:7px 12px;background:#fff;border-bottom:1px solid var(--line)}#which{min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
 .mat{background-color:var(--mat);background-image:linear-gradient(#ffffff17 1px,transparent 1px),linear-gradient(90deg,#ffffff17 1px,transparent 1px);background-size:var(--mm) var(--mm);background-position:center;overflow:auto;display:grid;place-items:center;padding:20px;touch-action:none}
-#card{position:relative;flex:none}#card>.face{filter:drop-shadow(0 3px 9px #0006)}.over{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.over *{vector-effect:non-scaling-stroke}.safe{fill:none;stroke:#0080ad66;stroke-dasharray:4 3;pointer-events:none}.sel{fill:none;stroke:#00a5dd;stroke-width:1.5}
+#card{position:relative;flex:none}#card>.face{filter:drop-shadow(0 3px 9px #0006)}.over{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.over *{vector-effect:non-scaling-stroke}.safe{fill:none;stroke:#0080ad66;stroke-dasharray:4 3;pointer-events:none}.v-test{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.ptbar{display:flex;gap:14px;align-items:center;padding:8px 14px;border-bottom:1px solid #16213d1a;background:#fff}.ptbar label,.controls label{display:flex;gap:6px;align-items:center}.ptbar .main{min-width:110px}
+.ptbody{display:grid;grid-template-columns:auto minmax(0,1fr) auto;min-height:0}.ptbody>*{min-height:0;overflow:auto}
+.palette{width:250px;grid-column:1}.palette h3{margin:12px 0 6px}.palette.bin{background:#fde8e8;outline:2px dashed #c0392b;outline-offset:-4px}
+.script{padding:16px 20px;grid-column:2/4;display:grid;gap:14px;align-content:start}.hat{background:#fff;border-radius:10px;padding:12px 14px;max-width:760px}.hat h2{margin:0 0 8px}
+.stack{list-style:none;margin:0;padding:3px 0;min-height:30px;display:grid;gap:4px}.stack.into{outline:2px dashed var(--main);border-radius:8px}.stack li.hint{padding:4px 2px}
+.blk{border-radius:8px;background:#e3effa;border:1px solid #9dc3e6;touch-action:none;user-select:none;cursor:grab;text-align:left}.blk.ends{background:#fdf0d5;border-color:#e9b44c}
+.blk .head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 10px}.blk select,.blk input{width:auto;padding:3px 6px}.blk input{width:76px}.blk .x{margin-left:auto;border:0;background:none;padding:0 4px;font-size:16px;color:var(--soft)}
+.blk.new{display:block;width:100%;margin-bottom:5px;padding:7px 10px}
+.stack li.before{box-shadow:0 -3px 0 var(--main)}.stack li.after{box-shadow:0 3px 0 var(--main)}
+.blk.ghost{position:fixed;left:0;top:0;z-index:50;opacity:.85;pointer-events:none;box-shadow:0 8px 24px #0004;list-style:none}
+.watch{grid-column:1/3;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}.watch .controls{display:flex;gap:8px;align-items:center;padding:8px 14px}.watch .turn{margin-left:auto;font-weight:600}
+.banner{margin:0 14px 8px;padding:10px 14px;border-radius:8px;background:#e2f4e8;font-size:16px}.banner.bad{background:#fde8e8}
+.felt.ptfelt{grid-row:3;overflow:auto;cursor:default;padding:14px;color:#fff;user-select:text}.piles{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-bottom:16px}.pile{margin:0;display:grid;justify-items:center;gap:6px}.pile figcaption{font-size:12px}.nocard{width:74px;height:104px;border:2px dashed #ffffff66;border-radius:6px}
+.ptfelt .seats{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}.ptfelt .seat{background:#ffffff14;border-radius:10px;padding:10px;border:2px solid transparent}.ptfelt .seat.on{border-color:#ffd166;background:#ffffff26}.ptfelt h3{margin:0 0 4px}.vals{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 8px}.vals b{font-size:18px}
+.ptfelt .cards{display:flex;gap:4px;flex-wrap:wrap;align-items:end;min-height:24px}
+.watch+.right{grid-column:3;width:272px}#ptlog{padding-left:0;list-style:none}#ptlog li{padding:4px 0;border-bottom:1px solid #16213d14}
+.sel{fill:none;stroke:#00a5dd;stroke-width:1.5}
 .band{fill:#00a5dd22;stroke:#00a5dd;stroke-dasharray:4 3}.guide{stroke:#ff2e88;fill:none}.hdl{fill:#fff;stroke:#0080ad;stroke-width:1.5;cursor:pointer}
 #warn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5c4100;border-radius:6px;padding:4px 10px;font-size:13px;max-width:90%}#warn:empty{display:none}
 .sheet{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#fff;border-top:1px solid var(--line);min-height:0}.sheetbar .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheetbar button{padding:3px 9px;font-size:13px}.grid{overflow:auto}.grid>.hint{padding:14px}
@@ -391,6 +408,129 @@ dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shad
 })(typeof window === 'undefined' ? globalThis : window);
 </script>
 <script>
+// The playtest engine: rule blocks are plain data, and playing a game is running them, one after another.
+// Nothing from a game is ever run as code. No page here: the same engine plays the watched game and the thousand.
+const Rules = (() => {
+  const core = typeof C !== 'undefined' ? C : require('./core.js');
+  const MAX_TURNS = 1000, MAX_IN_TURN = 2000;
+
+  // Every block there is. `where`: 'do' blocks act, 'ends' blocks say when the game is over.
+  // In `say`, [name] is a field the person fills in; `body` lists the stacks a block holds.
+  const BLOCKS = {
+    draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards', fields: { n: ['num', 1] } },
+    change: { where: 'do', name: 'change a value', say: 'change [value]: [op] [by]', fields: { op: ['pick', 'add', [['add', 'add'], ['sub', 'take away'], ['set', 'set to']]], by: ['num', 1], value: ['value', 'score'] } },
+    win: { where: 'ends', name: 'first to a number wins', say: 'a player has [n] [value] or more: they win', fields: { n: ['num', 20], value: ['value', 'score'] } },
+  };
+  const num = (v) => ({ k: 'num', v });
+  const make = (t, id = core.uid()) => ({ id, t, ...Object.fromEntries(Object.entries(BLOCKS[t].fields).map(([k, [kind, start]]) => [k, kind === 'num' ? num(start) : start])) });
+  const fresh = () => ({ players: 2, habits: ['random', 'random', 'random', 'random'], values: [{ id: 'score', name: 'Score', start: 0 }], setup: [], turn: [], ends: [make('win')] });
+
+  // ---- rules from a file or from storage: keep what is known, drop the rest ----
+  const finite = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? core.clamp(+v, -1e6, 1e6) : d);
+  const expr = (e) => (e?.k === 'var' ? { k: 'var', id: String(e.id) } : num(e?.k === 'num' ? finite(e.v) : 0));
+  function clean(x) {
+    const values = (Array.isArray(x?.values) ? x.values : []).filter(Boolean).slice(0, 20).map((v) => ({ id: /^[\w-]{1,40}$/.test(v.id) ? v.id : core.uid(), name: String(v.name ?? 'Value').slice(0, 30), start: finite(v.start) }));
+    let count = 0;
+    const list = (a, where, depth) => (Array.isArray(a) && depth < 8 ? a : []).filter((b) => BLOCKS[b?.t]?.where === where && ++count <= 300).map((b) => {
+      const def = BLOCKS[b.t], out = { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : core.uid(), t: b.t };
+      for (const [k, [kind, start, options]] of Object.entries(def.fields)) out[k] = kind === 'num' ? expr(b[k]) : kind === 'pick' ? (options.some(([o]) => o === b[k]) ? b[k] : start) : String(b[k] ?? start).slice(0, 80);
+      return out;
+    });
+    return {
+      players: Math.round(core.clamp(finite(x?.players, 2), 2, 4)),
+      habits: [0, 1, 2, 3].map((i) => (/^(random|(high|low):.{1,60})$/.test(x?.habits?.[i]) ? x.habits[i] : 'random')),
+      values: values.length ? values : fresh().values,
+      setup: list(x?.setup, 'do', 0), turn: list(x?.turn, 'do', 0), ends: list(x?.ends, 'ends', 0),
+    };
+  }
+
+  // A random number maker that can be started again from the same place, so a game can be watched again.
+  const seeded = (seed) => () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // Plays one game. Each `next()` is one thing that happens; `state` is the table as it is right then.
+  // The last value is the result: { end: 'win' | 'stuck', winner, turns, why }.
+  function play(game, rules, { seed = 1, names = [] } = {}) {
+    const rnd = seeded(seed), decks = {}, discards = {};
+    for (const p of game.pieces.filter((x) => x.kind === 'card')) {
+      decks[p.id] = core.shuffle(p.rows.flatMap((r) => Array.from({ length: r.n }, () => ({ p: p.id, r: r.id }))), rnd);
+      discards[p.id] = [];
+    }
+    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: Object.fromEntries(rules.values.map((v) => [v.id, v.start])), hand: [] }));
+    const state = { players, decks, discards, seat: 0, turns: 0 };
+    let inTurn = 0;
+    const over = (result) => { throw Object.assign(new Error('over'), { result: { turns: state.turns, winner: null, ...result } }); };
+    const count = (b) => { if (++inTurn > MAX_IN_TURN) over({ end: 'stuck', why: `One turn never finished: the block “${BLOCKS[b.t].name}” kept going.` }); };
+    const me = () => players[state.seat];
+    const valueName = (id) => rules.values.find((v) => v.id === id)?.name ?? 'a value that is gone';
+    const get = (e) => (e.k === 'var' ? me().values[e.id] ?? 0 : e.v);
+    const times = (e) => core.clamp(Math.floor(get(e)), 0, 500);
+
+    function* check() {
+      for (const b of rules.ends) {
+        if (b.t !== 'win') continue;
+        const target = get(b.n), winner = players.findIndex((p) => (p.values[b.value] ?? 0) >= target);
+        if (winner < 0) continue;
+        yield { text: `${players[winner].name} wins with ${players[winner].values[b.value]} ${valueName(b.value)}`, block: b.id };
+        over({ end: 'win', winner });
+      }
+    }
+    const act = {
+      *draw(b) {
+        const id = Object.keys(decks)[0], wanted = times(b.n);
+        let got = 0;
+        for (; id && got < wanted && decks[id].length; got++) me().hand.push(decks[id].pop());
+        yield { text: `${me().name} draws ${got === 1 ? 'a card' : `${got} cards`}${got < wanted ? ': the deck is empty' : ''}`, block: b.id };
+      },
+      *change(b) {
+        const was = me().values[b.value];
+        if (was === undefined) return;
+        const by = get(b.by);
+        me().values[b.value] = b.op === 'set' ? by : was + (b.op === 'sub' ? -by : by);
+        yield { text: `${me().name}: ${valueName(b.value)} ${was} → ${me().values[b.value]}`, block: b.id };
+        yield* check();
+      },
+    };
+    function* run(list) {
+      for (const b of list) { count(b); yield* act[b.t](b); }
+    }
+    function* whole() {
+      try {
+        if (!rules.ends.length) over({ end: 'stuck', why: 'No block ever ends the game. Snap one into “The game ends when”.' });
+        yield* run(rules.setup);
+        while (state.turns < MAX_TURNS) {
+          state.seat = state.turns % players.length;
+          state.turns++;
+          inTurn = 0;
+          yield* run(rules.turn);
+          yield* check();
+        }
+        over({ end: 'stuck', why: `After ${MAX_TURNS} turns nobody had won, so the game was stopped. Can these rules ever end?` });
+      } catch (e) {
+        if (!e.result) throw e;
+        return e.result;
+      }
+    }
+    return Object.assign(whole(), { state });
+  }
+
+  // The same game played through at once, to know how it comes out before anyone watches it.
+  function finish(game, rules, options) {
+    const run = play(game, rules, options);
+    let s = run.next();
+    while (!s.done) s = run.next();
+    return { ...s.value, state: run.state };
+  }
+
+  return { BLOCKS, MAX_TURNS, make, fresh, clean, play, finish };
+})();
+if (typeof module !== 'undefined') module.exports = Rules;
+</script>
+<script>
 // Icons drawn for this app, on a 24 x 24 grid. "o" ones are filled with holes (evenodd).
 const ICONS = {
   heart: 'M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.8A5 5 0 0 1 22 8c0 4-3 7.5-10 13z',
@@ -656,7 +796,7 @@ const Make = {
     return { id: C.uid(), name, ...size, cols, rows: rows || [Make.row({ [cols[0]]: name + ' 1' })], front: { bg: '#ffffff', layers: front }, back: { bg: '#24407a', layers: [] } };
   },
   die: (name, n, color = '#ffffff', ink = '#16213d', faces) => ({ id: C.uid(), name, color, ink, n: 1, faces: faces || Array.from({ length: n }, (_, i) => String(i + 1)) }),
-  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], styles: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null }),
+  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], styles: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null, playtest: null }),
   blank(name) {
     const g = Make.game(name);
     g.pieces.push(Make.piece('Cards', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], [Make.row({ Name: 'First card', Rules: 'What does it do?' })]));
@@ -758,6 +898,7 @@ The game ends when the deck is empty. Most points wins; 3 coins are worth 1 poin
       };
     };
     g.table = table(x.table); g.setup = table(x.setup);
+    g.playtest = x.playtest ? Rules.clean(x.playtest) : null;
     return g;
   },
 };
@@ -771,7 +912,7 @@ const ico = (n, s = 16) => `<svg class="ico" width="${s}" height="${s}" viewBox=
 
 const App = {
   game: null, tab: 'design', views: {}, undo: { design: [], table: [] }, redo: { design: [], table: [] }, lastKey: '', lastAt: 0, timer: 0, dirty: false,
-  TABS: [['sketch', 'Sketch'], ['design', 'Cards & pieces'], ['dice', 'Dice & odds'], ['table', 'Play'], ['print', 'Print']],
+  TABS: [['sketch', 'Sketch'], ['design', 'Cards & pieces'], ['dice', 'Dice & odds'], ['table', 'Play'], ['test', 'Playtest'], ['print', 'Print']],
 
   // ---- changes, undo and saving ----
   snap(scope) { const { assets, fonts, table, setup, rev, updated, ...rest } = App.game; return JSON.stringify(scope === 'table' ? table : rest); },
@@ -2033,6 +2174,183 @@ App.views.print = {
       return `<div class="sheetwrap"><p>${esc(p.name)}, ${back ? 'backs of page' : 'page'} ${n + 1} of ${count}</p><div class="page"><svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}mm" height="${PAGE_H - 0.5}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H - 0.5}">${pieces}${back ? '' : marks}</svg></div></div>`;
     };
     return Array.from({ length: count }, (_, n) => (App.views.print.backs ? [sheet(n, 'front'), sheet(n, 'back')] : [sheet(n, 'front')])).flat();
+  },
+};
+</script>
+<script>
+// "Playtest": rules snapped together from blocks, and a table where the app plays them.
+// It has its own cards and dice for each game it plays, so the table on "Play" is never touched.
+const Playtest = App.views.test = {
+  mode: 'rules', run: null, events: [], result: null, outcome: null, timer: 0, speed: 600, seed: 1,
+  reset() { Playtest.pause(); Object.assign(Playtest, { mode: 'rules', run: null, events: [], result: null }); },
+  // Kept with the game, so it is saved, copied and undone with it.
+  get rules() { return (App.game.playtest ||= Rules.fresh()); },
+  change(fn, key) { App.change(fn, 'design', key); },
+
+  show(v) {
+    Playtest.pause();
+    v.innerHTML = `<div class="ptbar"><div class="seg">${[['rules', 'Rules'], ['watch', 'Watch']].map(([m, n]) => `<button data-mode="${m}" aria-pressed="${Playtest.mode === m}">${n}</button>`).join('')}</div>
+      <label class="inline">Players<select data-players>${[2, 3, 4].map((n) => `<option ${n === Playtest.rules.players ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      <button class="main" data-pt="play">Play</button></div><div class="ptbody" id="ptbody"></div>`;
+    v.onclick = Playtest.click; v.oninput = v.onchange = Playtest.input;
+    v.onpointerdown = Playtest.down;
+    Playtest.draw();
+  },
+  draw() {
+    $$('.ptbar [data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === Playtest.mode));
+    if (Playtest.mode === 'watch') Playtest.table(); else Playtest.editor();
+  },
+
+  // ---- the blocks ----
+  editor() {
+    const r = Playtest.rules, palette = (where, title) => `<h3>${title}</h3>${Object.entries(Rules.BLOCKS).filter(([, d]) => d.where === where).map(([t, d]) => `<button class="blk new ${where}" data-new="${t}">${esc(d.name)}</button>`).join('')}`;
+    const stack = (key, where, list, hint) => `<ol class="stack" data-list="${key}" data-where="${where}">${list.map(Playtest.block).join('') || `<li class="hint">${hint}</li>`}</ol>`;
+    $('#ptbody').innerHTML = `<aside class="left palette" id="palette"><p class="hint">Drag a block into the rules, or click it. Drag it back here to take it out.</p>${palette('do', 'What happens')}${palette('ends', 'When it ends')}</aside>
+      <section class="script" id="script">
+        <div class="hat"><h2>At the start of the game</h2>${stack('setup', 'do', r.setup, 'Nothing happens before the first turn.')}</div>
+        <div class="hat"><h2>Each turn, for one player after the other</h2>${stack('turn', 'do', r.turn, 'Snap here what a player does on their turn.')}</div>
+        <div class="hat"><h2>The game ends when</h2>${stack('ends', 'ends', r.ends, 'Without a block here, the game can never end.')}</div>
+      </section>`;
+  },
+  block(b) {
+    const def = Rules.BLOCKS[b.t], r = Playtest.rules;
+    const field = (name) => {
+      const [kind, , options] = def.fields[name], v = b[name];
+      if (kind === 'num') return `<span class="expr"><select data-f="${name}" data-kind="expr" aria-label="Which number">${[['num', 'number'], ...r.values.map((x) => [`var:${x.id}`, x.name])].map(([o, n]) => `<option value="${esc(o)}" ${o === (v.k === 'var' ? `var:${v.id}` : v.k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${v.k === 'num' ? `<input inputmode="decimal" data-f="${name}" data-kind="number" value="${v.v}" aria-label="Number">` : ''}</span>`;
+      const list = kind === 'value' ? r.values.map((x) => [x.id, x.name]) : options;
+      return `<select data-f="${name}" aria-label="${kind === 'value' ? 'Which value' : 'What to do'}">${list.map(([o, n]) => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    };
+    return `<li class="blk ${def.where}" data-id="${b.id}"><div class="head">${def.say.split(/\[(\w+)\]/).map((part, i) => (i % 2 ? field(part) : `<span>${esc(part.trim())}</span>`)).join('')}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div></li>`;
+  },
+  // The list a block is in and its place there.
+  find(id, lists = [Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]) {
+    for (const list of lists) { const i = list.findIndex((b) => b.id === id); if (i >= 0) return { list, i, block: list[i] }; }
+    return null;
+  },
+  listFor: (key) => Playtest.rules[key],
+  edited() { Playtest.run = null; Playtest.events = []; Playtest.result = null; Playtest.editor(); },
+
+  // Snapping: a block follows the pointer, and a line shows where it will click in.
+  down(e) {
+    const from = e.target.closest('.blk');
+    if (e.button || !from || e.target.closest('input, select, .x')) return;
+    const type = from.dataset.new, id = from.dataset.id, where = type ? Rules.BLOCKS[type].where : Rules.BLOCKS[Playtest.find(id).block.t].where;
+    const x0 = e.clientX, y0 = e.clientY;
+    let ghost, drop = null, bin = false;
+    const clear = () => { $$('.stack, .stack li').forEach((x) => x.classList.remove('before', 'after', 'into')); $('#palette')?.classList.remove('bin'); };
+    const move = (ev) => {
+      if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+      if (!ghost) { ghost = from.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = from.offsetWidth + 'px'; document.body.append(ghost); }
+      ghost.style.transform = `translate(${ev.clientX - 20}px,${ev.clientY - 14}px)`;
+      clear(); drop = null;
+      const at = document.elementFromPoint(ev.clientX, ev.clientY);
+      bin = !type && !!at?.closest('#palette');
+      if (bin) { $('#palette').classList.add('bin'); return; }
+      let list = at?.closest('.stack'), own = at?.closest('.stack li.blk');
+      // Over the words of a block: before or after it, not inside it.
+      if (own && at.closest('.head')?.parentElement === own) list = own.parentElement;
+      if (!list || list.dataset.where !== where || (id && list.closest(`li.blk[data-id="${id}"]`))) return;
+      const items = [...list.children].filter((x) => x.classList.contains('blk'));
+      let i = items.findIndex((x) => { const b = x.querySelector('.head').getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (i < 0) i = items.length;
+      if (items[i]) items[i].classList.add('before'); else if (items.length) items.at(-1).classList.add('after'); else list.classList.add('into');
+      drop = [list.dataset.list, items[i]?.dataset.id ?? null];
+    };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      clear();
+      if (!ghost) return;
+      ghost.remove(); Playtest.dragged = true; setTimeout(() => { Playtest.dragged = false; });
+      if (ev.type === 'pointercancel' || (!drop && !bin)) return;
+      const [key, before] = drop || [];
+      if (before === id && id) return;
+      Playtest.change(() => {
+        let block;
+        if (type) block = Rules.make(type); else { const f = Playtest.find(id); [block] = f.list.splice(f.i, 1); }
+        if (bin) return;
+        const list = Playtest.listFor(key), i = before ? list.findIndex((b) => b.id === before) : list.length;
+        list.splice(i < 0 ? list.length : i, 0, block);
+      });
+      Playtest.edited();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  },
+
+  input(e) {
+    const t = e.target, r = Playtest.rules;
+    if (t.dataset.players != null) { if (e.type === 'change') { Playtest.change(() => { r.players = +t.value; }); Playtest.edited(); Playtest.draw(); } return; }
+    if (t.dataset.speed != null) { Playtest.speed = +t.value; if (Playtest.timer) Playtest.resume(); return; }
+    const li = t.closest('li.blk'), f = t.dataset.f;
+    if (!li || !f) return;
+    const { block } = Playtest.find(li.dataset.id);
+    if (t.dataset.kind === 'number') {
+      // Half a number is not a change yet; an empty box goes back to what it was.
+      // A comma is a decimal point here, as many people write it.
+      const n = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/.test(t.value) ? Number(t.value.replace(',', '.')) : NaN;
+      if (!Number.isFinite(n)) { if (e.type === 'change') t.value = block[f].v; return; }
+      if (block[f].v !== n) Playtest.change(() => { block[f].v = C.clamp(n, -1e6, 1e6); }, block.id + f);
+      Playtest.run = null;
+      return;
+    }
+    if (e.type !== 'change') return;
+    Playtest.change(() => { block[f] = t.dataset.kind === 'expr' ? (t.value.startsWith('var:') ? { k: 'var', id: t.value.slice(4) } : { k: 'num', v: 0 }) : t.value; });
+    Playtest.edited();
+  },
+  click(e) {
+    const b = e.target.closest('button');
+    if (!b || Playtest.dragged) return;
+    const d = b.dataset;
+    if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; if (d.mode === 'watch' && !Playtest.run) Playtest.start(); Playtest.draw(); return; }
+    if (d.new) { const key = Rules.BLOCKS[d.new].where === 'ends' ? 'ends' : 'turn'; Playtest.change(() => Playtest.listFor(key).push(Rules.make(d.new))); Playtest.edited(); return; }
+    if (d.remove) { Playtest.change(() => { const f = Playtest.find(d.remove); f.list.splice(f.i, 1); }); Playtest.edited(); return; }
+    const acts = {
+      play: () => { Playtest.seed = Math.floor(C.random() * 1e9); Playtest.start(); Playtest.mode = 'watch'; Playtest.draw(); Playtest.resume(); Playtest.controls(); },
+      pause: () => { if (Playtest.timer) Playtest.pause(); else Playtest.resume(); Playtest.controls(); },
+      step: () => { Playtest.pause(); Playtest.step(); },
+      again: () => { Playtest.pause(); Playtest.start(); Playtest.draw(); },
+    };
+    acts[d.pt]?.();
+  },
+
+  // ---- watching a game ----
+  start() {
+    const rules = structuredClone(Playtest.rules), options = { seed: Playtest.seed };
+    Playtest.outcome = Rules.finish(App.game, rules, options);
+    Playtest.run = Rules.play(App.game, rules, options);
+    Playtest.events = []; Playtest.result = null;
+  },
+  step() {
+    if (!Playtest.run || Playtest.result) return;
+    const s = Playtest.run.next();
+    if (s.done) { Playtest.result = s.value; Playtest.pause(); } else Playtest.events.unshift(s.value.text);
+    Playtest.events.length = Math.min(Playtest.events.length, 200);
+    Playtest.table();
+  },
+  resume() {
+    clearInterval(Playtest.timer);
+    Playtest.timer = setInterval(() => { if (App.tab !== 'test' || Playtest.mode !== 'watch') Playtest.pause(); else Playtest.step(); }, Playtest.speed);
+  },
+  pause() { clearInterval(Playtest.timer); Playtest.timer = 0; },
+  controls() { const b = $('[data-pt=pause]'); if (b) { b.textContent = Playtest.timer ? 'Pause' : 'Go on'; b.disabled = !!Playtest.result; $('[data-pt=step]').disabled = !!Playtest.result; } },
+  banner() {
+    const r = Playtest.result;
+    // A game that never ends is said at once, not after a thousand turns of watching.
+    if (!r) return Playtest.outcome.end === 'stuck' ? `<div class="banner bad" role="status"><b>These rules never end.</b> ${esc(Playtest.outcome.why)} You can still watch.</div>` : '';
+    const who = r.winner == null ? '' : `${esc(Playtest.run.state.players[r.winner].name)} wins after ${r.turns} turns.`;
+    return `<div class="banner ${r.end === 'stuck' ? 'bad' : ''}" role="status">${r.end === 'stuck' ? `<b>Stopped.</b> ${esc(r.why)}` : who || esc(r.why || 'The game is over.')}</div>`;
+  },
+  table() {
+    const state = Playtest.run.state, values = Playtest.rules.values, card = (c, w) => Table.face({ ...c, up: true }, w);
+    const decks = Object.entries(state.decks).map(([pid, cards]) => {
+      const p = Table.piece(pid);
+      return `<figure class="pile">${cards.length ? Table.face({ ...cards.at(-1), up: false }, 74) : '<div class="nocard"></div>'}<figcaption>${esc(p.name)}: ${cards.length} left${state.discards[pid].length ? `, ${state.discards[pid].length} discarded` : ''}</figcaption></figure>`;
+    }).join('');
+    $('#ptbody').innerHTML = `<section class="watch"><div class="controls"><button data-pt="pause">Pause</button><button data-pt="step">Step</button><button data-pt="again">Start over</button><label class="inline">Speed<select data-speed>${[[1400, 'slow'], [600, 'normal'], [150, 'fast'], [20, 'very fast']].map(([v, n]) => `<option value="${v}" ${v === Playtest.speed ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="turn">${state.turns ? `Turn ${state.turns}` : 'Before the first turn'}</span></div>
+        ${Playtest.banner()}
+        <div class="felt ptfelt"><div class="piles">${decks}</div>
+        <div class="seats">${state.players.map((p, i) => `<div class="seat ${i === state.seat && state.turns && !Playtest.result ? 'on' : ''}"><h3>${esc(p.name)}</h3><p class="vals">${values.map((v) => `<span>${esc(v.name)} <b>${p.values[v.id]}</b></span>`).join('')}</p><div class="cards">${p.hand.slice(-10).map((c) => card(c, 44)).join('')}${p.hand.length ? `<small>${p.hand.length} in hand</small>` : ''}</div></div>`).join('')}</div></div></section>
+      <aside class="right"><h2>What happened</h2><ol id="ptlog">${Playtest.events.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="hint">Press Play, or go one step at a time.</li>'}</ol></aside>`;
+    Playtest.controls();
   },
 };
 </script>

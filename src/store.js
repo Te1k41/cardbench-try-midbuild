@@ -62,7 +62,7 @@ const Make = {
     return { id: C.uid(), name, ...size, cols, rows: rows || [Make.row({ [cols[0]]: name + ' 1' })], front: { bg: '#ffffff', layers: front }, back: { bg: '#24407a', layers: [] } };
   },
   die: (name, n, color = '#ffffff', ink = '#16213d', faces) => ({ id: C.uid(), name, color, ink, n: 1, faces: faces || Array.from({ length: n }, (_, i) => String(i + 1)) }),
-  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], styles: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null }),
+  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], styles: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null, playtest: null }),
   blank(name) {
     const g = Make.game(name);
     g.pieces.push(Make.piece('Cards', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], [Make.row({ Name: 'First card', Rules: 'What does it do?' })]));
@@ -164,6 +164,7 @@ The game ends when the deck is empty. Most points wins; 3 coins are worth 1 poin
       };
     };
     g.table = table(x.table); g.setup = table(x.setup);
+    g.playtest = x.playtest ? Rules.clean(x.playtest) : null;
     return g;
   },
 };

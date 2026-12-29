@@ -47,6 +47,8 @@
     "Store": "readonly",
     "Table": "readonly",
     "esc": "readonly",
-    "ico": "readonly"
+    "ico": "readonly",
+    "Rules": "writable",
+    "Playtest": "writable"
   }
 }
