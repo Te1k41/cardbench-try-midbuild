@@ -235,5 +235,13 @@
     return best;
   };
 
+  // `ids` runs from back to front. The moving ones land just in front of the target, or just behind it.
+  C.reorder = (ids, moving, target, front) => {
+    if (moving.includes(target)) return ids;
+    const out = ids.filter((id) => !moving.includes(id));
+    out.splice(out.indexOf(target) + (front ? 1 : 0), 0, ...ids.filter((id) => moving.includes(id)));
+    return out;
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -29,6 +29,7 @@ const Design = App.views.design = {
       <aside class="right" id="props"></aside>`;
     v.onclick = Design.click;
     $('#mat').onpointerdown = Design.down;
+    $('#layers').onpointerdown = Design.sort;
     v.oninput = Design.input; v.onchange = Design.input;
     $('#grid').addEventListener('focusin', Design.focus);
     $('#grid').addEventListener('paste', Design.paste);
@@ -40,7 +41,38 @@ const Design = App.views.design = {
     const g = App.game, p = Design.p, icon = { text: 'book', image: 'mountain', icon: 'star', rect: 'card', ellipse: 'circle' };
     $('#pieces').innerHTML = g.pieces.map((x) => `<li class="${x === p ? 'on' : ''}"><button data-piece="${x.id}"><span>${esc(x.name)}</span><small>${x.rows.reduce((a, r) => a + r.n, 0)}</small></button></li>`).join('');
     const ls = p[Design.side].layers;
-    $('#layers').innerHTML = ls.map((l, i) => `<li class="${Design.ids.includes(l.id) ? 'on' : ''} ${l.hide ? 'off' : ''}"><button data-layer="${l.id}">${ico(icon[l.type], 13)}<span>${esc(l.name)}</span></button><button data-act="up" data-id="${l.id}" ${i === ls.length - 1 ? 'disabled' : ''} title="Bring forward" aria-label="Bring ${esc(l.name)} forward">↑</button><button data-act="down" data-id="${l.id}" ${i ? '' : 'disabled'} title="Send back" aria-label="Send ${esc(l.name)} back">↓</button><button data-act="hide" data-id="${l.id}" aria-pressed="${l.hide}" title="${l.hide ? 'Show' : 'Hide'}" aria-label="${l.hide ? 'Show' : 'Hide'} ${esc(l.name)}">${ico('eye', 13)}</button><button data-act="lock" data-id="${l.id}" aria-pressed="${l.lock}" class="${l.lock ? 'is' : ''}" title="${l.lock ? 'Unlock' : 'Lock in place'}" aria-label="${l.lock ? 'Unlock' : 'Lock'} ${esc(l.name)}">${ico('key', 13)}</button></li>`).reverse().join('') || '<li class="hint">This side is empty. Add something above.</li>';
+    $('#layers').innerHTML = ls.map((l, i) => `<li class="${Design.ids.includes(l.id) ? 'on' : ''} ${l.hide ? 'off' : ''}"><button data-layer="${l.id}">${ico(icon[l.type], 13)}<span>${esc(l.name)}</span></button><button data-act="up" data-id="${l.id}" ${i === ls.length - 1 ? 'disabled' : ''} title="Bring forward" aria-label="Bring ${esc(l.name)} forward">↑</button><button data-act="down" data-id="${l.id}" ${i ? '' : 'disabled'} title="Send back" aria-label="Send ${esc(l.name)} back">↓</button><button data-act="hide" data-id="${l.id}" aria-pressed="${l.hide}" title="${l.hide ? 'Show' : 'Hide'}" aria-label="${l.hide ? 'Show' : 'Hide'} ${esc(l.name)}">${ico('eye', 13)}</button><button data-act="lock" data-id="${l.id}" aria-pressed="${l.lock}" class="${l.lock ? 'is' : ''}" title="${l.lock ? 'Locked: click to unlock' : 'Lock in place'}" aria-label="${l.lock ? 'Unlock' : 'Lock'} ${esc(l.name)}">${Design.padlock(l.lock)}</button></li>`).reverse().join('') || '<li class="hint">This side is empty. Add something above.</li>';
+  },
+
+  // Closed when locked, open when not.
+  padlock: (shut) => `<svg class="ico padlock" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5"><path d="${shut ? 'M8 11V7.5a4 4 0 0 1 8 0V11' : 'M8 11V7.5a4 4 0 0 1 7.7-1.5'}"/><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/></svg>`,
+  // Drag a name up or down the list to change what lies on top; the top of the list is in front.
+  sort(e) {
+    const from = e.target.closest('button[data-layer]');
+    if (e.button || !from || e.shiftKey || e.ctrlKey || e.metaKey) return;
+    const id = from.dataset.layer, moving = Design.ids.includes(id) ? [...Design.ids] : [id], y0 = e.clientY;
+    let drop = null, on = false;
+    const mark = () => $$('#layers li').forEach((li) => li.classList.remove('before', 'after'));
+    const move = (ev) => {
+      if (!on && Math.abs(ev.clientY - y0) < 5) return;
+      on = true; mark(); drop = null;
+      const li = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#layers li'), to = li?.querySelector('[data-layer]')?.dataset.layer;
+      if (!to || moving.includes(to)) return;
+      const r = li.getBoundingClientRect(), above = ev.clientY < r.top + r.height / 2;
+      li.classList.add(above ? 'before' : 'after'); drop = [to, above];
+    };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      mark();
+      if (!on) return;
+      Design.sorted = true; setTimeout(() => { Design.sorted = false; });
+      if (!drop || ev.type === 'pointercancel') return;
+      const side = Design.p[Design.side], ids = side.layers.map((l) => l.id), next = C.reorder(ids, moving, ...drop);
+      if (next.join() === ids.join()) return;
+      Design.change(() => { side.layers = next.map((x) => side.layers.find((l) => l.id === x)); });
+      Design.ids = moving; Design.lists(); Design.props(); Design.draw();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   },
 
   // ---- the card on the mat ----
@@ -372,6 +404,7 @@ const Design = App.views.design = {
     if (!b) return;
     const d = b.dataset, g = App.game, p = Design.p, l = Design.layer, all = () => { Design.lists(); Design.props(); Design.draw(); };
     if (d.piece) { Design.pid = d.piece; Design.lid = Design.rid = null; Design.zoom = 1; App.show(); return; }
+    if (d.layer && Design.sorted) return;
     if (d.layer) { if (e.shiftKey || e.ctrlKey || e.metaKey) Design.toggle(d.layer); else Design.lid = d.layer; all(); return; }
     if (d.side) { Design.side = d.side; Design.lid = null; all(); return; }
     if (d.ins) { Design.insert(d.ins); return; }

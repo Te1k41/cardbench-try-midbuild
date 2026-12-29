@@ -116,6 +116,27 @@ async function main() {
     const snapped = await pull(false), loose = await pull(true);
     see('a layer jumps into line with another, with a guide line', snapped.x === start.Rules.x && snapped.guides > 0, [snapped, start.Rules.x]);
     see('holding Alt turns snapping off', loose.x !== start.Rules.x && loose.guides === 0, [loose, start.Rules.x]);
+
+    // Dragging in the list, then the padlock.
+    await press('Escape', 27);
+    const order = () => get("[...document.querySelectorAll('#layers button[data-layer]')].map((b) => b.textContent)");
+    const listed = await order(), icon = await row('Big icon'), top = await row(listed[0]);
+    await mouse('mousePressed', icon);
+    for (let i = 1; i <= 8; i++) await mouse('mouseMoved', [icon[0], icon[1] + (top[1] - 8 - icon[1]) * i / 8]);
+    await sleep(80); await shot('5-dragging');
+    await mouse('mouseReleased', [icon[0], top[1] - 8]); await sleep(150);
+    see('a layer dragged to the top of the list is in front', (await order())[0] === 'Big icon' && await get("Design.p.front.layers.at(-1).name") === 'Big icon', await order());
+    await press('z', 90, 2);
+    see('one undo puts the order back', (await order()).join() === listed.join(), await order());
+    await click(await row('Big icon'));
+    see('a plain click on a name still selects it', await picked() === 'Big icon', await picked());
+    const lock = () => centre(`document.querySelector('#layers button[aria-label$="ock Big icon"]')`);
+    await click(await lock()); await press('Escape', 27);
+    see('the padlock closes', await get("Design.p.front.layers.find((l) => l.name === 'Big icon').lock") === true, await layers());
+    await shot('6-locked');
+    const held = await layers(), on = await at(start['Big icon'].x + 9, start['Big icon'].y + 9);
+    await drag(on, [on[0] + 30, on[1] + 30]);
+    see('a locked layer does not move on the card', JSON.stringify((await layers())['Big icon']) === JSON.stringify(held['Big icon']), (await layers())['Big icon']);
     ws.close();
   } finally {
     child.kill();

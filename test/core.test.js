@@ -108,3 +108,11 @@ test('arranging: snapping takes the nearest line, edge to edge and centre to cen
   assert.deepEqual(C.snap(45.2, lines, 1), { v: 45, at: 50 }, 'centre of the card');
   assert.deepEqual(C.snap(26, lines, 1), { v: 26, at: null }, 'nothing near');
 });
+
+test('arranging: dragging layers in the list changes what lies on top', () => {
+  const list = ['back', 'a', 'b', 'front'];
+  assert.deepEqual(C.reorder(list, ['back'], 'front', true), ['a', 'b', 'front', 'back']);
+  assert.deepEqual(C.reorder(list, ['front'], 'a', false), ['back', 'front', 'a', 'b']);
+  assert.deepEqual(C.reorder(list, ['front', 'back'], 'b', false), ['a', 'back', 'front', 'b'], 'several keep their order');
+  assert.deepEqual(C.reorder(list, ['a'], 'a', true), list, 'dropped on itself');
+});
