@@ -51,6 +51,8 @@ nav{display:flex;align-self:stretch;margin:0 auto 0 4px}nav button{border:0;bord
 .blk.holds{padding-bottom:8px}.blk.holds>.stack{margin:0 8px 0 18px;background:#fff;border-radius:6px;padding:5px}.blk .elseword{padding:5px 10px;font-weight:600}.blk .stack li.hint{font-size:12px}
 .vrows{display:grid;gap:6px;margin-bottom:8px}.vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.vrow input{width:auto}.vrow [data-v=name]{width:150px}.vrow [data-v=start]{width:70px}.vrow label{display:flex;gap:5px;align-items:center}.vrow .x{border:0;background:none;font-size:16px}
 .ptdice{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.ptdice:empty,.vals.everyone:empty{display:none}.ptdice span{width:44px;height:44px}.vals.everyone{justify-content:center}
+.middle{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.middle:empty{display:none}
+.habits{display:flex;gap:10px 18px;flex-wrap:wrap}.habits label{display:flex;gap:6px;align-items:center}.habits select{width:auto}.script .ready{justify-self:start}.blk input[data-kind=text]{width:160px}
 .blk.new{display:block;width:100%;margin-bottom:5px;padding:7px 10px}
 .stack li.before{box-shadow:0 -3px 0 var(--main)}.stack li.after{box-shadow:0 3px 0 var(--main)}
 .blk.ghost{position:fixed;left:0;top:0;z-index:50;opacity:.85;pointer-events:none;box-shadow:0 8px 24px #0004;list-style:none}

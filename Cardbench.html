@@ -60,6 +60,8 @@ nav{display:flex;align-self:stretch;margin:0 auto 0 4px}nav button{border:0;bord
 .blk.holds{padding-bottom:8px}.blk.holds>.stack{margin:0 8px 0 18px;background:#fff;border-radius:6px;padding:5px}.blk .elseword{padding:5px 10px;font-weight:600}.blk .stack li.hint{font-size:12px}
 .vrows{display:grid;gap:6px;margin-bottom:8px}.vrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.vrow input{width:auto}.vrow [data-v=name]{width:150px}.vrow [data-v=start]{width:70px}.vrow label{display:flex;gap:5px;align-items:center}.vrow .x{border:0;background:none;font-size:16px}
 .ptdice{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.ptdice:empty,.vals.everyone:empty{display:none}.ptdice span{width:44px;height:44px}.vals.everyone{justify-content:center}
+.middle{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}.middle:empty{display:none}
+.habits{display:flex;gap:10px 18px;flex-wrap:wrap}.habits label{display:flex;gap:6px;align-items:center}.habits select{width:auto}.script .ready{justify-self:start}.blk input[data-kind=text]{width:160px}
 .blk.new{display:block;width:100%;margin-bottom:5px;padding:7px 10px}
 .stack li.before{box-shadow:0 -3px 0 var(--main)}.stack li.after{box-shadow:0 3px 0 var(--main)}
 .blk.ghost{position:fixed;left:0;top:0;z-index:50;opacity:.85;pointer-events:none;box-shadow:0 8px 24px #0004;list-style:none}
@@ -421,18 +423,21 @@ const Rules = (() => {
   // Every block there is. `where`: 'do' blocks act, 'ends' blocks say when the game is over.
   // In `say`, [name] is a field the person fills in; `body` lists the stacks a block holds, with their words.
   const BLOCKS = {
-    draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards', fields: { n: ['num', 1] } },
+    draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards [deck]', fields: { n: ['num', 1], deck: ['deck', ''] } },
+    fill: { where: 'do', name: 'lay cards in the middle', say: 'fill the middle up to [n] cards [deck]', fields: { n: ['num', 4], deck: ['deck', ''] } },
+    pick: { where: 'do', name: 'choose a card', say: 'choose a card [from] [need] [value] [column] [to]', fields: { from: ['pick', 'middle', [['middle', 'in the middle'], ['hand', 'in your hand']]], need: ['pick', 'any', [['any', 'of any kind'], ['dice', 'your dice can pay, asked in'], ['value', 'you can afford with']]], value: ['value', 'score'], column: ['col', ''], to: ['pick', 'keep', [['keep', 'and keep it'], ['discard', 'and discard it']]] }, body: [['then', ''], ['else', 'if there is none']] },
     roll: { where: 'do', name: 'roll dice', say: 'roll [n] [die]', fields: { n: ['num', 3], die: ['die', ''] } },
-    reroll: { where: 'do', name: 'roll again', say: 'roll [which] again', fields: { which: ['pick', 'unmatched', [['unmatched', 'the dice that don’t match'], ['all', 'all the dice']]] } },
+    reroll: { where: 'do', name: 'roll again', say: 'roll again: [which] [column]', fields: { which: ['pick', 'unmatched', [['unmatched', 'the dice that don’t match'], ['all', 'all the dice'], ['wanted', 'all but what a card needs, in']]], column: ['col', ''] } },
     change: { where: 'do', name: 'change a value', say: 'change [value]: [op] [by]', fields: { op: ['pick', 'add', [['add', 'add'], ['sub', 'take away'], ['set', 'set to']]], by: ['num', 1], value: ['value', 'score'] } },
     if: { where: 'do', name: 'if … else', say: 'if [cond]', fields: { cond: ['cond', 'match'] }, body: [['then', ''], ['else', 'else']] },
     repeat: { where: 'do', name: 'repeat', say: 'repeat [n] times', fields: { n: ['num', 2] }, body: [['do', '']] },
     until: { where: 'do', name: 'repeat until', say: 'repeat until [cond]', fields: { cond: ['cond', 'cmp'] }, body: [['do', '']] },
     stop: { where: 'do', name: 'end the turn', say: 'end this turn', fields: {} },
     win: { where: 'ends', name: 'first to a number wins', say: 'a player has [n] [value] or more: they win', fields: { n: ['num', 20], value: ['value', 'score'] } },
+    out: { where: 'ends', name: 'the deck runs out', say: 'the deck [deck] is used up: most [value] wins', fields: { deck: ['deck', ''], value: ['value', 'score'] } },
   };
   const num = (v) => ({ k: 'num', v });
-  const condition = (kind) => (kind === 'cmp' ? { k: 'cmp', a: { k: 'var', id: 'score' }, op: '≥', b: num(10) } : { k: 'match', n: num(2) });
+  const condition = (kind) => (kind === 'is' ? { k: 'is', col: 'Name', text: '' } : kind === 'cmp' ? { k: 'cmp', a: { k: 'var', id: 'score' }, op: '≥', b: num(10) } : { k: 'match', n: num(2) });
   const make = (t, id = core.uid()) => ({
     id, t,
     ...Object.fromEntries(Object.entries(BLOCKS[t].fields).map(([k, [kind, start]]) => [k, kind === 'num' ? num(start) : kind === 'cond' ? condition(start) : start])),
@@ -445,9 +450,10 @@ const Rules = (() => {
   const expr = (e) => {
     if (e?.k === 'var') return { k: 'var', id: String(e.id) };
     if (e?.k === 'sym') return { k: 'sym', name: String(e.name).slice(0, 30) };
-    return ['sum', 'same', 'turn', 'hand'].includes(e?.k) ? { k: e.k } : num(e?.k === 'num' ? finite(e.v) : 0);
+    if (e?.k === 'card') return { k: 'card', col: String(e.col).slice(0, 80) };
+    return ['sum', 'same', 'turn', 'hand', 'kept'].includes(e?.k) ? { k: e.k } : num(e?.k === 'num' ? finite(e.v) : 0);
   };
-  const cond = (c) => (c?.k === 'cmp' ? { k: 'cmp', a: expr(c.a), op: OPS.includes(c.op) ? c.op : '≥', b: expr(c.b) } : { k: 'match', n: c?.k === 'match' ? expr(c.n) : num(2) });
+  const cond = (c) => (c?.k === 'is' ? { k: 'is', col: String(c.col).slice(0, 80), text: String(c.text ?? '').slice(0, 80) } : c?.k === 'cmp' ? { k: 'cmp', a: expr(c.a), op: OPS.includes(c.op) ? c.op : '≥', b: expr(c.b) } : { k: 'match', n: c?.k === 'match' ? expr(c.n) : num(2) });
   function clean(x) {
     const values = (Array.isArray(x?.values) ? x.values : []).filter(Boolean).slice(0, 20).map((v) => ({ id: /^[\w-]{1,40}$/.test(v.id) ? v.id : core.uid(), name: String(v.name ?? 'Value').slice(0, 30), start: finite(v.start), shared: !!v.shared }));
     let count = 0;
@@ -482,8 +488,13 @@ const Rules = (() => {
       discards[p.id] = [];
     }
     const start = (shared) => Object.fromEntries(rules.values.filter((v) => !!v.shared === shared).map((v) => [v.id, v.start]));
-    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: start(false), hand: [] }));
-    const state = { players, decks, discards, shared: start(true), dice: [], seat: 0, turns: 0 };
+    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: start(false), hand: [], kept: [] }));
+    const state = { players, decks, discards, middle: [], shared: start(true), dice: [], seat: 0, turns: 0, card: null };
+    const firstDeck = Object.keys(decks)[0];
+    const deckId = (id) => (Object.hasOwn(decks, id) ? id : id ? undefined : firstDeck);
+    const rowOf = (c) => game.pieces.find((p) => p.id === c.p).rows.find((r) => r.id === c.r);
+    const cell = (c, col) => String((c && rowOf(c).v[col]) ?? '');
+    const title = (c) => cell(c, game.pieces.find((p) => p.id === c.p).cols.includes('Name') ? 'Name' : game.pieces.find((p) => p.id === c.p).cols[0]) || 'a card';
     const STOP = {};
     let inTurn = 0, total = 0, looping = null;
     const over = (result) => { throw Object.assign(new Error('over'), { result: { turns: state.turns, winner: null, ...result } }); };
@@ -512,11 +523,14 @@ const Rules = (() => {
       if (e.k === 'sym') return faces().reduce((n, f) => n + (core.readFace(f).sym[e.name] || 0), 0);
       if (e.k === 'same') return group()[1];
       if (e.k === 'turn') return Math.ceil(state.turns / players.length);
+      if (e.k === 'card') return core.readFace(cell(state.card, e.col)).num;
+      if (e.k === 'kept') return me().kept.length;
       return e.k === 'hand' ? me().hand.length : e.v;
     };
     const times = (e) => core.clamp(Math.floor(get(e)), 0, 500);
     const holds = (c) => {
       if (c.k === 'match') return group()[1] >= get(c.n);
+      if (c.k === 'is') return !!state.card && cell(state.card, c.col).trim().toLowerCase() === c.text.trim().toLowerCase();
       const a = get(c.a), b = get(c.b);
       return { '<': a < b, '≤': a <= b, '=': a === b, '≥': a >= b, '>': a > b }[c.op];
     };
@@ -524,9 +538,34 @@ const Rules = (() => {
       if (e.k === 'var') return valueName(e.id);
       if (e.k === 'num') return String(e.v);
       if (e.k === 'sym') return `${e.name} on the dice`;
-      return { sum: 'dice total', same: 'dice alike', turn: 'turn number', hand: 'cards in hand' }[e.k];
+      if (e.k === 'card') return `the card’s ${e.col}`;
+      return { sum: 'dice total', same: 'dice alike', turn: 'turn number', hand: 'cards in hand', kept: 'cards kept' }[e.k];
     };
-    const asks = (c) => (c.k === 'match' ? `at least ${get(c.n)} dice match` : `${word(c.a)} ${c.op} ${word(c.b)}`);
+    // Whether the dice on the table show everything a cell asks for: symbols, and a total for a number.
+    const pays = (text) => {
+      const want = core.readFace(text);
+      return Object.entries(want.sym).every(([s, n]) => get({ k: 'sym', name: s }) >= n) && get({ k: 'sum' }) >= (want.num || 0);
+    };
+    // The player's habit: at random, or the most or least of one column. Equals are settled by chance.
+    function choose(list) {
+      const [way, ...col] = rules.habits[state.seat].split(':'), of = (c) => core.readFace(cell(c, col.join(':'))).num || 0;
+      let best = list;
+      if (way !== 'random') {
+        const top = Math[way === 'high' ? 'max' : 'min'](...list.map(of));
+        best = list.filter((c) => of(c) === top);
+      }
+      return best[Math.floor(rnd() * best.length)];
+    }
+    // The top card of a deck. An empty deck gets its discards back, shuffled.
+    function* top(id, b) {
+      if (!id) return null;
+      if (!decks[id].length && discards[id].length) {
+        decks[id] = core.shuffle(discards[id].splice(0), rnd);
+        yield { text: 'The discards are shuffled back into the deck', block: b.id };
+      }
+      return decks[id].pop() ?? null;
+    }
+    const asks = (c) => (c.k === 'is' ? `the card’s ${c.col} is “${c.text.trim()}”` : c.k === 'match' ? `at least ${get(c.n)} dice match` : `${word(c.a)} ${c.op} ${word(c.b)}`);
 
     function* check() {
       for (const b of rules.ends) {
@@ -539,6 +578,18 @@ const Rules = (() => {
         over({ end: 'win', winner });
       }
     }
+    // Looked at when a turn is over, so the player who takes the last card still finishes.
+    function* runOut() {
+      for (const b of rules.ends) {
+        const id = b.t === 'out' && deckId(b.deck);
+        if (!id || decks[id].length || discards[id].length) continue;
+        const score = players.map((p) => (Object.hasOwn(state.shared, b.value) ? 0 : p.values[b.value] ?? 0)), most = Math.max(...score);
+        const first = players.filter((p, i) => score[i] === most);
+        const why = first.length > 1 ? `${first.map((p) => p.name).join(' and ')} tie with ${most} ${valueName(b.value)}` : `${first[0].name} has the most: ${most} ${valueName(b.value)}`;
+        yield { text: `The deck is used up. ${why}`, block: b.id };
+        over(first.length > 1 ? { end: 'tie', why } : { end: 'win', winner: players.indexOf(first[0]), why });
+      }
+    }
     function* loop(b, again) {
       const outer = looping;
       for (let i = 0; again(i); i++) { looping = b; count(b); yield* run(b.do); }
@@ -546,10 +597,31 @@ const Rules = (() => {
     }
     const act = {
       *draw(b) {
-        const id = Object.keys(decks)[0], wanted = times(b.n);
+        const id = deckId(b.deck), wanted = times(b.n);
         let got = 0;
-        for (; id && got < wanted && decks[id].length; got++) me().hand.push(decks[id].pop());
+        for (let card; got < wanted && (card = yield* top(id, b)); got++) me().hand.push((state.card = card));
         yield { text: `${me().name} draws ${got === 1 ? 'a card' : `${got} cards`}${got < wanted ? ': the deck is empty' : ''}`, block: b.id };
+      },
+      *fill(b) {
+        const id = deckId(b.deck), wanted = times(b.n), laid = [];
+        for (let card; state.middle.length < wanted && (card = yield* top(id, b)); ) { state.middle.push(card); laid.push(title(card)); }
+        if (laid.length) yield { text: `Into the middle: ${laid.join(', ')}`, block: b.id };
+      },
+      *pick(b) {
+        const from = b.from === 'hand' ? me().hand : state.middle;
+        const can = from.filter((c) => (b.need === 'dice' ? pays(cell(c, b.column)) : b.need === 'value' ? (holder(b.value)[b.value] ?? 0) >= core.readFace(cell(c, b.column)).num : true));
+        if (!can.length) {
+          yield { text: `${me().name} finds no card to take`, block: b.id };
+          yield* run(b.else);
+          return;
+        }
+        const card = choose(can), before = state.card;
+        from.splice(from.indexOf(card), 1);
+        (b.to === 'keep' ? me().kept : discards[card.p]).push(card);
+        state.card = card;
+        yield { text: `${me().name} ${b.to === 'keep' ? 'takes' : 'discards'} ${title(card)}`, block: b.id };
+        yield* run(b.then);
+        state.card = before;
       },
       *roll(b) {
         // One kind of die, or the game's dice as they are, round again when more are asked for.
@@ -559,9 +631,18 @@ const Rules = (() => {
       },
       *reroll(b) {
         const [face, size] = group();
+        // The card the player is after, by their habit, and which of its symbols the dice already have.
+        const want = b.which === 'wanted' && state.middle.length ? { ...core.readFace(cell(choose(state.middle), b.column)).sym } : {};
+        const keep = (x) => {
+          const shows = String(die(x.d).faces[x.f]);
+          if (b.which === 'unmatched') return size > 1 && shows === face;
+          const useful = Object.keys(core.readFace(shows).sym).filter((s) => want[s] > 0);
+          for (const s of useful) want[s] -= core.readFace(shows).sym[s];
+          return useful.length > 0;
+        };
         let n = 0;
-        state.dice = state.dice.map((x) => (b.which === 'unmatched' && size > 1 && die(x.d).faces[x.f] === face ? x : (n++, throwDie(die(x.d)))));
-        yield { text: `${me().name} rolls ${n === 1 ? 'one die' : `${n} dice`} again: ${shown() || 'no dice'}`, block: b.id };
+        state.dice = state.dice.map((x) => (b.which !== 'all' && keep(x) ? x : (n++, throwDie(die(x.d)))));
+        if (n) yield { text: `${me().name} rolls ${n === 1 ? 'one die' : `${n} dice`} again: ${shown() || 'no dice'}`, block: b.id };
       },
       *change(b) {
         const at = holder(b.value), was = at[b.value];
@@ -602,6 +683,7 @@ const Rules = (() => {
           looping = null;
           yield* turn(rules.turn);
           yield* check();
+          yield* runOut();
         }
         over({ end: 'stuck', why: `After ${MAX_TURNS} turns nobody had won, so the game was stopped. Can these rules ever end?` });
       } catch (e) {
@@ -620,7 +702,31 @@ const Rules = (() => {
     return { ...s.value, state: run.state };
   }
 
-  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish };
+  // Rules as the sample game's own text tells them. Only for a game that still has what they use.
+  function sample(game) {
+    const deck = game.pieces.find((p) => p.kind === 'card' && ['Name', 'Needs', 'Points'].every((c) => p.cols.includes(c))), net = game.dice.find((d) => d.name === 'Net die');
+    if (!deck || !net) return null;
+    const block = (t, over) => ({ ...make(t), ...over });
+    const change = (value, op, by) => block('change', { value, op, by });
+    const named = (name, then, other = []) => block('if', { cond: { k: 'is', col: 'Name', text: name }, then, else: other });
+    const rich = block('if', { cond: { k: 'cmp', a: { k: 'var', id: 'coins' }, op: '≥', b: num(3) }, then: [change('coins', 'sub', num(3)), change('score', 'add', num(1))] });
+    return {
+      players: 2, habits: ['high:Points', 'low:Points', 'random', 'high:Points'],
+      values: [{ id: 'score', name: 'Points', start: 0 }, { id: 'coins', name: 'Coins', start: 2 }],
+      setup: [block('fill', { n: num(4), deck: deck.id })],
+      turn: [
+        block('roll', { n: num(3), die: net.id }),
+        block('repeat', { n: num(2), do: [block('reroll', { which: 'wanted', column: 'Needs' })] }),
+        block('pick', { need: 'dice', column: 'Needs', then: [change('score', 'add', { k: 'card', col: 'Points' }),
+          named('Harbour Sprat', [change('coins', 'add', num(1))]), named('Sunken Bell', [change('coins', 'add', num(2))])], else: [change('coins', 'add', num(1))] }),
+        rich,
+        block('fill', { n: num(4), deck: deck.id }),
+      ],
+      ends: [block('out', { deck: deck.id, value: 'score' })],
+    };
+  }
+
+  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, sample };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;
 </script>
@@ -996,6 +1102,8 @@ The game ends when the deck is empty. Most points wins; 3 coins are worth 1 poin
     return g;
   },
 };
+// For the tests of the playtest, which play the sample game.
+if (typeof module !== 'undefined') module.exports = { Make };
 </script>
 <script>
 // The frame around everything: home page, tabs, saving, undo, dialogs.
@@ -2298,12 +2406,21 @@ const Playtest = App.views.test = {
   // ---- the blocks ----
   // The symbols on this game's dice, to count them.
   symbols: () => [...new Set(App.game.dice.flatMap((d) => d.faces.flatMap((f) => Object.keys(C.readFace(f).sym))))],
+  // The columns of the card sheets, and the card decks.
+  columns: () => [...new Set(App.game.pieces.filter((p) => p.kind === 'card').flatMap((p) => p.cols))],
+  decks: () => App.game.pieces.filter((p) => p.kind === 'card'),
+  habits() {
+    const r = Playtest.rules, list = [['random', 'at random'], ...Playtest.columns().flatMap((c) => [[`high:${c}`, `the highest ${c}`], [`low:${c}`, `the lowest ${c}`]])];
+    return Array.from({ length: r.players }, (_, i) => `<label class="inline">Player ${i + 1} takes<select data-habit="${i}">${(list.some(([o]) => o === r.habits[i]) ? list : [...list, [r.habits[i], '(gone)']]).map(([o, n]) => `<option value="${esc(o)}" ${o === r.habits[i] ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`).join('');
+  },
   editor() {
     const r = Playtest.rules, palette = (where, title) => `<h3>${title}</h3>${Object.entries(Rules.BLOCKS).filter(([, d]) => d.where === where).map(([t, d]) => `<button class="blk new ${where}" data-new="${t}">${esc(d.name)}</button>`).join('')}`;
     const value = (x) => `<div class="vrow" data-value="${esc(x.id)}"><input data-v="name" value="${esc(x.name)}" maxlength="30" aria-label="Name of the value"><label class="inline">starts at<input inputmode="decimal" data-v="start" value="${x.start}"></label><label class="inline"><input type="checkbox" data-v="shared" ${x.shared ? 'checked' : ''}>one for everyone</label><button class="x" data-unvalue="${esc(x.id)}" title="Remove this value" aria-label="Remove this value">×</button></div>`;
     $('#ptbody').innerHTML = `<aside class="left palette" id="palette"><p class="hint">Drag a block into the rules, or click it. Drag it back here to take it out.</p>${palette('do', 'What happens')}${palette('ends', 'When it ends')}</aside>
       <section class="script" id="script">
+        ${Rules.sample(App.game) ? '<button data-pt="ready" class="ready">Use the ready-made rules of the sample game</button>' : ''}
         <div class="hat"><h2>Your values</h2><p class="hint">What the game keeps count of, such as score or money.</p><div class="vrows">${r.values.map(value).join('')}</div><button data-pt="value">Add a value</button></div>
+        <div class="hat"><h2>How players choose</h2><p class="hint">Used when a block lets a player choose a card.</p><div class="habits">${Playtest.habits()}</div></div>
         <div class="hat"><h2>At the start of the game</h2>${Playtest.stack('setup', 'do', r.setup, 'Nothing happens before the first turn.')}</div>
         <div class="hat"><h2>Each turn, for one player after the other</h2>${Playtest.stack('turn', 'do', r.turn, 'Snap here what a player does on their turn.')}</div>
         <div class="hat"><h2>The game ends when</h2>${Playtest.stack('ends', 'ends', r.ends, 'Without a block here, the game can never end.')}</div>
@@ -2317,12 +2434,14 @@ const Playtest = App.views.test = {
   },
   expr(path, e) {
     const list = [['num', 'number'], ...Playtest.rules.values.map((x) => [`var:${x.id}`, x.name]), ['same', 'most dice alike'], ['sum', 'dice total'],
+      ...Playtest.columns().map((c) => [`card:${c}`, `the card’s ${c}`]), ['kept', 'cards kept'],
       ...Playtest.symbols().map((s) => [`sym:${s}`, `${s} on the dice`]), ['turn', 'turn number'], ['hand', 'cards in hand']];
-    const chosen = e.k === 'var' ? `var:${e.id}` : e.k === 'sym' ? `sym:${e.name}` : e.k;
+    const chosen = e.k === 'var' ? `var:${e.id}` : e.k === 'sym' ? `sym:${e.name}` : e.k === 'card' ? `card:${e.col}` : e.k;
     return `<span class="expr">${Playtest.pick(path, 'expr', chosen, list, 'Which number')}${e.k === 'num' ? `<input inputmode="decimal" data-f="${path}" data-kind="number" value="${e.v}" aria-label="Number">` : ''}</span>`;
   },
   cond(path, c) {
-    const kind = Playtest.pick(path, 'cond', c.k, [['match', 'dice match, at least'], ['cmp', 'compare']], 'What is asked');
+    const kind = Playtest.pick(path, 'cond', c.k, [['match', 'dice match, at least'], ['cmp', 'compare'], ['is', 'the card’s']], 'What is asked');
+    if (c.k === 'is') return `${kind}${Playtest.pick(`${path}.col`, 'pick', c.col, Playtest.columns().map((x) => [x, x]), 'Which column')}<span>is</span><input data-f="${path}.text" data-kind="text" value="${esc(c.text)}" maxlength="80" aria-label="Text on the card">`;
     if (c.k === 'match') return kind + Playtest.expr(`${path}.n`, c.n);
     return kind + Playtest.expr(`${path}.a`, c.a) + Playtest.pick(`${path}.op`, 'pick', c.op, Rules.OPS.map((o) => [o, o]), 'How to compare') + Playtest.expr(`${path}.b`, c.b);
   },
@@ -2333,10 +2452,18 @@ const Playtest = App.views.test = {
       if (kind === 'num') return Playtest.expr(name, v);
       if (kind === 'cond') return Playtest.cond(name, v);
       if (kind === 'value') return Playtest.pick(name, 'pick', v, Playtest.rules.values.map((x) => [x.id, x.name]), 'Which value');
+      if (kind === 'col') return Playtest.pick(name, 'pick', v, Playtest.columns().map((x) => [x, x]), 'Which column of the sheet');
+      if (kind === 'deck') return Playtest.pick(name, 'pick', v, [['', b.t === 'out' ? 'first deck' : 'from the first deck'], ...Playtest.decks().map((p) => [p.id, b.t === 'out' ? p.name : `from ${p.name}`])], 'Which deck');
       if (kind === 'die') return Playtest.pick(name, 'pick', v, [['', 'of the game’s dice'], ...App.game.dice.map((d) => [d.id, d.name])], 'Which dice');
       return Playtest.pick(name, 'pick', v, options, 'What to do');
     };
-    const words = def.say.split(/\[(\w+)\]/).map((part, i) => (i % 2 ? field(part) : part.trim() ? `<span>${esc(part.trim())}</span>` : '')).join('');
+    // A field that means nothing with the other choices is left out.
+    const hidden = (name) => (name === 'column' && (b.t === 'pick' ? b.need === 'any' : b.which !== 'wanted')) || (name === 'value' && b.t === 'pick' && b.need !== 'value');
+    const words = def.say.split(/\[(\w+)\]/).map((part, i) => {
+      if (!(i % 2)) return part.trim() ? `<span>${esc(part.trim())}</span>` : '';
+      if (hidden(part)) return '';
+      return (part === 'column' && b.need === 'value' ? '<span>price in</span>' : '') + field(part);
+    }).join('');
     const inner = (def.body || []).map(([key, word]) => (word ? `<div class="elseword">${word}</div>` : '') + Playtest.stack(`${b.id}.${key}`, 'do', b[key], 'Drag blocks in here.')).join('');
     return `<li class="blk ${def.where} ${def.body ? 'holds' : ''}" data-id="${b.id}"><div class="head">${words}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div>${inner}</li>`;
   },
@@ -2412,6 +2539,7 @@ const Playtest = App.views.test = {
     const t = e.target, r = Playtest.rules;
     if (t.dataset.players != null) { if (e.type === 'change') { Playtest.change(() => { r.players = +t.value; }); Playtest.edited(); Playtest.draw(); } return; }
     if (t.dataset.speed != null) { Playtest.speed = +t.value; if (Playtest.timer) Playtest.resume(); return; }
+    if (t.dataset.habit != null) { if (e.type === 'change') { Playtest.change(() => { r.habits[t.dataset.habit] = t.value; }); Playtest.edited(); } return; }
     if (t.dataset.v) { if (e.type === 'change') Playtest.value(t); return; }
     const li = t.closest('li.blk'), f = t.dataset.f;
     if (!li || !f) return;
@@ -2428,11 +2556,12 @@ const Playtest = App.views.test = {
       return;
     }
     if (e.type !== 'change') return;
+    if (t.dataset.kind === 'text') { Playtest.change(() => { at[name] = t.value; }, block.id + f); Playtest.run = null; return; }
     const [kind, ...rest] = t.value.split(':'), of = rest.join(':');
     Playtest.change(() => {
       if (t.dataset.kind === 'cond') at[name] = Rules.condition(t.value);
       else if (t.dataset.kind !== 'expr') at[name] = t.value;
-      else at[name] = kind === 'var' ? { k: kind, id: of } : kind === 'sym' ? { k: kind, name: of } : kind === 'num' ? { k: kind, v: 0 } : { k: kind };
+      else at[name] = kind === 'var' ? { k: kind, id: of } : kind === 'sym' ? { k: kind, name: of } : kind === 'card' ? { k: kind, col: of } : kind === 'num' ? { k: kind, v: 0 } : { k: kind };
     });
     Playtest.edited();
   },
@@ -2467,6 +2596,12 @@ const Playtest = App.views.test = {
     }
     if (d.remove) { Playtest.change(() => { const f = Playtest.find(d.remove); f.list.splice(f.i, 1); }); Playtest.edited(); return; }
     const acts = {
+      ready: async () => {
+        const r = Playtest.rules;
+        if ((r.setup.length || r.turn.length) && !(await App.ask('Use the ready-made rules?', 'Your blocks, values and habits are replaced. Undo brings them back.', 'Replace'))) return;
+        Playtest.change(() => { App.game.playtest = Rules.sample(App.game); });
+        Playtest.edited(); $('[data-players]').value = Playtest.rules.players;
+      },
       value: () => { Playtest.change(() => Playtest.rules.values.push({ id: C.uid(), name: `Value ${Playtest.rules.values.length + 1}`, start: 0 })); Playtest.edited(); },
       play: () => { Playtest.seed = Math.floor(C.random() * 1e9); Playtest.start(); Playtest.mode = 'watch'; Playtest.draw(); Playtest.resume(); Playtest.controls(); },
       pause: () => { if (Playtest.timer) Playtest.pause(); else Playtest.resume(); Playtest.controls(); },
@@ -2513,8 +2648,9 @@ const Playtest = App.views.test = {
         ${Playtest.banner()}
         <div class="felt ptfelt"><div class="piles">${decks}</div>
         <div class="ptdice">${state.dice.map((x) => `<span>${R.die(App.game, Table.die(x.d), x.f)}</span>`).join('')}</div>
+        <div class="middle">${state.middle.map((c) => card(c, 74)).join('')}</div>
         <p class="vals everyone">${values.filter((v) => v.shared).map((v) => `<span>${esc(v.name)} <b>${state.shared[v.id]}</b></span>`).join('')}</p>
-        <div class="seats">${state.players.map((p, i) => `<div class="seat ${i === state.seat && state.turns && !Playtest.result ? 'on' : ''}"><h3>${esc(p.name)}</h3><p class="vals">${values.filter((v) => !v.shared).map((v) => `<span>${esc(v.name)} <b>${p.values[v.id]}</b></span>`).join('')}</p><div class="cards">${p.hand.slice(-10).map((c) => card(c, 44)).join('')}${p.hand.length ? `<small>${p.hand.length} in hand</small>` : ''}</div></div>`).join('')}</div></div></section>
+        <div class="seats">${state.players.map((p, i) => `<div class="seat ${i === state.seat && state.turns && !Playtest.result ? 'on' : ''}"><h3>${esc(p.name)}</h3><p class="vals">${values.filter((v) => !v.shared).map((v) => `<span>${esc(v.name)} <b>${p.values[v.id]}</b></span>`).join('')}</p><div class="cards">${p.hand.slice(-10).map((c) => card(c, 44)).join('')}${p.hand.length ? `<small>${p.hand.length} in hand</small>` : ''}</div>${p.kept.length ? `<div class="cards">${p.kept.slice(-10).map((c) => card(c, 44)).join('')}<small>${p.kept.length} kept</small></div>` : ''}</div>`).join('')}</div></div></section>
       <aside class="right"><h2>What happened</h2><ol id="ptlog">${Playtest.events.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="hint">Press Play, or go one step at a time.</li>'}</ol></aside>`;
     Playtest.controls();
   },

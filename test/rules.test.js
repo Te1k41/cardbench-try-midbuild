@@ -84,3 +84,53 @@ test('a repeat that never stops is stopped and named; odd dice blocks do no harm
   const kept = Rules.clean(rules([when(match(2), [draw(1), { t: 'evil' }])]));
   assert.deepEqual([kept.turn[0].then.length, kept.turn[0].else, kept.turn[0].cond], [1, [], { k: 'match', n: num(2) }]);
 });
+
+// Ten cards of three kinds, with numbers and dice to ask for.
+const cards = () => ({ dice: [{ id: 'six', name: 'Die', n: 3, faces: ['[a]', '[a]', '[b]', '[b]', '[b]', '[b]'] }], pieces: [{ id: 'd', kind: 'card', name: 'Deck', cols: ['Name', 'Needs', 'Points', 'Cost'], rows: [['Cheap', '[a]', '1', '1'], ['Dear', '[b][b]', '5', '4'], ['Never', '[z]', '9', '9']].map(([Name, Needs, Points, Cost], i) => ({ id: `r${i}`, n: i === 2 ? 2 : 4, v: { Name, Needs, Points, Cost } })) }] });
+const fill = (n) => ({ id: 'f', t: 'fill', n: num(n), deck: '' });
+const pick = (over, then = [], other = []) => ({ id: 'p', t: 'pick', from: 'middle', need: 'any', column: 'Needs', value: 'score', to: 'keep', then, else: other, ...over });
+const gain = (col) => ({ id: 'g', t: 'change', value: 'score', op: 'add', by: { k: 'card', col } });
+const names = (events, who) => events.flatMap((e) => new RegExp(`^${who} takes (.+)$`).exec(e)?.[1] ?? []);
+
+test('a habit picks the card: highest, lowest, by a column of the sheet', () => {
+  const r = (habit) => rules([draw(9), pick({ from: 'hand' }, [gain('Points'), { id: 'st', t: 'stop' }])], { habits: [habit, habit], ends: [{ id: 'w', t: 'win', value: 'score', n: num(1) }] });
+  assert.deepEqual(names(all(cards(), r('high:Points'), 2).events, 'Player 1'), ['Never']);
+  assert.deepEqual(names(all(cards(), r('low:Points'), 2).events, 'Player 1'), ['Cheap']);
+});
+test('only cards the dice show, or the player can afford, are taken; kept cards leave the deck', () => {
+  const game = cards();
+  const byDice = all(game, rules([fill(6), { id: 'ro', t: 'roll', n: num(3), die: '' }, pick({ need: 'dice' }, [gain('Points')])], { habits: ['high:Points', 'high:Points'] }), 4);
+  assert.ok(!byDice.events.some((e) => /takes Never/.test(e)));
+  assert.equal(byDice.state.players.reduce((n, p) => n + p.values.score, 0), byDice.state.players.flatMap((p) => p.kept).reduce((n, c) => n + Number(game.pieces[0].rows.find((x) => x.id === c.r).v.Points), 0));
+  const rich = all(game, rules([fill(10), pick({ need: 'value', column: 'Cost', value: 'money' }, [], [{ id: 's', t: 'stop' }])], { values: [{ id: 'score', name: 'Score', start: 0 }, { id: 'money', name: 'Money', start: 1 }], habits: ['high:Points', 'high:Points'], ends: [{ id: 'o', t: 'out', value: 'score', deck: '' }] }));
+  assert.deepEqual([...new Set(names(rich.events, 'Player \\d'))], ['Cheap']);
+});
+test('discards are shuffled back in, and a used-up deck ends the game for the most', () => {
+  const thrown = all(deck(3), rules([draw(2), pick({ from: 'hand', to: 'discard' }), pick({ from: 'hand', to: 'discard' })]));
+  assert.ok(thrown.events.some((e) => /shuffled back/.test(e)));
+  assert.equal(thrown.result.end, 'stuck');
+  const out = all(deck(7), rules([draw(2), score(1)], { ends: [{ id: 'o', t: 'out', value: 'score', deck: '' }] })).result;
+  assert.deepEqual([out.end, out.turns, out.winner], ['tie', 4, null]);
+  assert.match(out.why, /Player 1 and Player 2 tie/);
+  assert.equal(all(deck(5), rules([draw(2), score(1)], { ends: [{ id: 'o', t: 'out', value: 'score', deck: '' }] })).result.winner, 0);
+});
+test('a special card: "if the card’s Name is …"', () => {
+  const r = rules([draw(1), when({ k: 'is', col: 'Name', text: ' dear ' }, [score(10)], [score(1)])]);
+  const { events } = all(cards(), r, 5);
+  const after = events.flatMap((e, i) => (/Name is “dear”\? (Yes|No)/.test(e) ? [[e.endsWith('Yes'), / → (\d+)/.exec(events[i + 1])[1]]] : []));
+  assert.ok(after.some(([yes]) => yes) && after.some(([yes]) => !yes), 'both ways were taken');
+  assert.ok(events.every((e, i) => !/dear”\? Yes/.test(e) || /Score (\d+) → /.test(events[i + 1])));
+});
+test('the ready-made rules of the sample game play through to the end', () => {
+  globalThis.C = require('../src/core.js');
+  const Make = require('../src/store.js').Make, game = Make.sample(), ready = Rules.clean(Rules.sample(game));
+  let turns = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const { result, state, events } = all(game, { ...ready, players: 3 }, seed);
+    assert.ok(result.end === 'win' || result.end === 'tie', `seed ${seed}: ${result.why}`);
+    assert.ok(state.players.reduce((n, p) => n + p.kept.length, 0) > 10, events.slice(-5).join());
+    turns += result.turns;
+  }
+  assert.ok(turns / 40 > 15 && turns / 40 < 200, `${turns / 40} turns a game`);
+  assert.equal(Rules.sample(deck(3)), null);
+});

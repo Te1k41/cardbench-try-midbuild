@@ -9,7 +9,7 @@ const see = (what, ok, got = '') => { if (!ok) failed++; console.log(`${ok ? 'OK
 
 async function run(script) {
   const pictures = process.argv[2], profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cardbench-try-'));
-  const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', '--window-size=1280,900', '--no-first-run', `--user-data-dir=${profile}`, pathToFileURL(app).href], { stdio: 'ignore' });
+  const child = spawn(browser, ['--headless=new', '--remote-debugging-port=0', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--window-size=1280,900', '--no-first-run', `--user-data-dir=${profile}`, pathToFileURL(app).href], { stdio: 'ignore' });
   try {
     const port = path.join(profile, 'DevToolsActivePort');
     let page;

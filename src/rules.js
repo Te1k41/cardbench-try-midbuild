@@ -8,18 +8,21 @@ const Rules = (() => {
   // Every block there is. `where`: 'do' blocks act, 'ends' blocks say when the game is over.
   // In `say`, [name] is a field the person fills in; `body` lists the stacks a block holds, with their words.
   const BLOCKS = {
-    draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards', fields: { n: ['num', 1] } },
+    draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards [deck]', fields: { n: ['num', 1], deck: ['deck', ''] } },
+    fill: { where: 'do', name: 'lay cards in the middle', say: 'fill the middle up to [n] cards [deck]', fields: { n: ['num', 4], deck: ['deck', ''] } },
+    pick: { where: 'do', name: 'choose a card', say: 'choose a card [from] [need] [value] [column] [to]', fields: { from: ['pick', 'middle', [['middle', 'in the middle'], ['hand', 'in your hand']]], need: ['pick', 'any', [['any', 'of any kind'], ['dice', 'your dice can pay, asked in'], ['value', 'you can afford with']]], value: ['value', 'score'], column: ['col', ''], to: ['pick', 'keep', [['keep', 'and keep it'], ['discard', 'and discard it']]] }, body: [['then', ''], ['else', 'if there is none']] },
     roll: { where: 'do', name: 'roll dice', say: 'roll [n] [die]', fields: { n: ['num', 3], die: ['die', ''] } },
-    reroll: { where: 'do', name: 'roll again', say: 'roll [which] again', fields: { which: ['pick', 'unmatched', [['unmatched', 'the dice that don’t match'], ['all', 'all the dice']]] } },
+    reroll: { where: 'do', name: 'roll again', say: 'roll again: [which] [column]', fields: { which: ['pick', 'unmatched', [['unmatched', 'the dice that don’t match'], ['all', 'all the dice'], ['wanted', 'all but what a card needs, in']]], column: ['col', ''] } },
     change: { where: 'do', name: 'change a value', say: 'change [value]: [op] [by]', fields: { op: ['pick', 'add', [['add', 'add'], ['sub', 'take away'], ['set', 'set to']]], by: ['num', 1], value: ['value', 'score'] } },
     if: { where: 'do', name: 'if … else', say: 'if [cond]', fields: { cond: ['cond', 'match'] }, body: [['then', ''], ['else', 'else']] },
     repeat: { where: 'do', name: 'repeat', say: 'repeat [n] times', fields: { n: ['num', 2] }, body: [['do', '']] },
     until: { where: 'do', name: 'repeat until', say: 'repeat until [cond]', fields: { cond: ['cond', 'cmp'] }, body: [['do', '']] },
     stop: { where: 'do', name: 'end the turn', say: 'end this turn', fields: {} },
     win: { where: 'ends', name: 'first to a number wins', say: 'a player has [n] [value] or more: they win', fields: { n: ['num', 20], value: ['value', 'score'] } },
+    out: { where: 'ends', name: 'the deck runs out', say: 'the deck [deck] is used up: most [value] wins', fields: { deck: ['deck', ''], value: ['value', 'score'] } },
   };
   const num = (v) => ({ k: 'num', v });
-  const condition = (kind) => (kind === 'cmp' ? { k: 'cmp', a: { k: 'var', id: 'score' }, op: '≥', b: num(10) } : { k: 'match', n: num(2) });
+  const condition = (kind) => (kind === 'is' ? { k: 'is', col: 'Name', text: '' } : kind === 'cmp' ? { k: 'cmp', a: { k: 'var', id: 'score' }, op: '≥', b: num(10) } : { k: 'match', n: num(2) });
   const make = (t, id = core.uid()) => ({
     id, t,
     ...Object.fromEntries(Object.entries(BLOCKS[t].fields).map(([k, [kind, start]]) => [k, kind === 'num' ? num(start) : kind === 'cond' ? condition(start) : start])),
@@ -32,9 +35,10 @@ const Rules = (() => {
   const expr = (e) => {
     if (e?.k === 'var') return { k: 'var', id: String(e.id) };
     if (e?.k === 'sym') return { k: 'sym', name: String(e.name).slice(0, 30) };
-    return ['sum', 'same', 'turn', 'hand'].includes(e?.k) ? { k: e.k } : num(e?.k === 'num' ? finite(e.v) : 0);
+    if (e?.k === 'card') return { k: 'card', col: String(e.col).slice(0, 80) };
+    return ['sum', 'same', 'turn', 'hand', 'kept'].includes(e?.k) ? { k: e.k } : num(e?.k === 'num' ? finite(e.v) : 0);
   };
-  const cond = (c) => (c?.k === 'cmp' ? { k: 'cmp', a: expr(c.a), op: OPS.includes(c.op) ? c.op : '≥', b: expr(c.b) } : { k: 'match', n: c?.k === 'match' ? expr(c.n) : num(2) });
+  const cond = (c) => (c?.k === 'is' ? { k: 'is', col: String(c.col).slice(0, 80), text: String(c.text ?? '').slice(0, 80) } : c?.k === 'cmp' ? { k: 'cmp', a: expr(c.a), op: OPS.includes(c.op) ? c.op : '≥', b: expr(c.b) } : { k: 'match', n: c?.k === 'match' ? expr(c.n) : num(2) });
   function clean(x) {
     const values = (Array.isArray(x?.values) ? x.values : []).filter(Boolean).slice(0, 20).map((v) => ({ id: /^[\w-]{1,40}$/.test(v.id) ? v.id : core.uid(), name: String(v.name ?? 'Value').slice(0, 30), start: finite(v.start), shared: !!v.shared }));
     let count = 0;
@@ -69,8 +73,13 @@ const Rules = (() => {
       discards[p.id] = [];
     }
     const start = (shared) => Object.fromEntries(rules.values.filter((v) => !!v.shared === shared).map((v) => [v.id, v.start]));
-    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: start(false), hand: [] }));
-    const state = { players, decks, discards, shared: start(true), dice: [], seat: 0, turns: 0 };
+    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: start(false), hand: [], kept: [] }));
+    const state = { players, decks, discards, middle: [], shared: start(true), dice: [], seat: 0, turns: 0, card: null };
+    const firstDeck = Object.keys(decks)[0];
+    const deckId = (id) => (Object.hasOwn(decks, id) ? id : id ? undefined : firstDeck);
+    const rowOf = (c) => game.pieces.find((p) => p.id === c.p).rows.find((r) => r.id === c.r);
+    const cell = (c, col) => String((c && rowOf(c).v[col]) ?? '');
+    const title = (c) => cell(c, game.pieces.find((p) => p.id === c.p).cols.includes('Name') ? 'Name' : game.pieces.find((p) => p.id === c.p).cols[0]) || 'a card';
     const STOP = {};
     let inTurn = 0, total = 0, looping = null;
     const over = (result) => { throw Object.assign(new Error('over'), { result: { turns: state.turns, winner: null, ...result } }); };
@@ -99,11 +108,14 @@ const Rules = (() => {
       if (e.k === 'sym') return faces().reduce((n, f) => n + (core.readFace(f).sym[e.name] || 0), 0);
       if (e.k === 'same') return group()[1];
       if (e.k === 'turn') return Math.ceil(state.turns / players.length);
+      if (e.k === 'card') return core.readFace(cell(state.card, e.col)).num;
+      if (e.k === 'kept') return me().kept.length;
       return e.k === 'hand' ? me().hand.length : e.v;
     };
     const times = (e) => core.clamp(Math.floor(get(e)), 0, 500);
     const holds = (c) => {
       if (c.k === 'match') return group()[1] >= get(c.n);
+      if (c.k === 'is') return !!state.card && cell(state.card, c.col).trim().toLowerCase() === c.text.trim().toLowerCase();
       const a = get(c.a), b = get(c.b);
       return { '<': a < b, '≤': a <= b, '=': a === b, '≥': a >= b, '>': a > b }[c.op];
     };
@@ -111,9 +123,34 @@ const Rules = (() => {
       if (e.k === 'var') return valueName(e.id);
       if (e.k === 'num') return String(e.v);
       if (e.k === 'sym') return `${e.name} on the dice`;
-      return { sum: 'dice total', same: 'dice alike', turn: 'turn number', hand: 'cards in hand' }[e.k];
+      if (e.k === 'card') return `the card’s ${e.col}`;
+      return { sum: 'dice total', same: 'dice alike', turn: 'turn number', hand: 'cards in hand', kept: 'cards kept' }[e.k];
     };
-    const asks = (c) => (c.k === 'match' ? `at least ${get(c.n)} dice match` : `${word(c.a)} ${c.op} ${word(c.b)}`);
+    // Whether the dice on the table show everything a cell asks for: symbols, and a total for a number.
+    const pays = (text) => {
+      const want = core.readFace(text);
+      return Object.entries(want.sym).every(([s, n]) => get({ k: 'sym', name: s }) >= n) && get({ k: 'sum' }) >= (want.num || 0);
+    };
+    // The player's habit: at random, or the most or least of one column. Equals are settled by chance.
+    function choose(list) {
+      const [way, ...col] = rules.habits[state.seat].split(':'), of = (c) => core.readFace(cell(c, col.join(':'))).num || 0;
+      let best = list;
+      if (way !== 'random') {
+        const top = Math[way === 'high' ? 'max' : 'min'](...list.map(of));
+        best = list.filter((c) => of(c) === top);
+      }
+      return best[Math.floor(rnd() * best.length)];
+    }
+    // The top card of a deck. An empty deck gets its discards back, shuffled.
+    function* top(id, b) {
+      if (!id) return null;
+      if (!decks[id].length && discards[id].length) {
+        decks[id] = core.shuffle(discards[id].splice(0), rnd);
+        yield { text: 'The discards are shuffled back into the deck', block: b.id };
+      }
+      return decks[id].pop() ?? null;
+    }
+    const asks = (c) => (c.k === 'is' ? `the card’s ${c.col} is “${c.text.trim()}”` : c.k === 'match' ? `at least ${get(c.n)} dice match` : `${word(c.a)} ${c.op} ${word(c.b)}`);
 
     function* check() {
       for (const b of rules.ends) {
@@ -126,6 +163,18 @@ const Rules = (() => {
         over({ end: 'win', winner });
       }
     }
+    // Looked at when a turn is over, so the player who takes the last card still finishes.
+    function* runOut() {
+      for (const b of rules.ends) {
+        const id = b.t === 'out' && deckId(b.deck);
+        if (!id || decks[id].length || discards[id].length) continue;
+        const score = players.map((p) => (Object.hasOwn(state.shared, b.value) ? 0 : p.values[b.value] ?? 0)), most = Math.max(...score);
+        const first = players.filter((p, i) => score[i] === most);
+        const why = first.length > 1 ? `${first.map((p) => p.name).join(' and ')} tie with ${most} ${valueName(b.value)}` : `${first[0].name} has the most: ${most} ${valueName(b.value)}`;
+        yield { text: `The deck is used up. ${why}`, block: b.id };
+        over(first.length > 1 ? { end: 'tie', why } : { end: 'win', winner: players.indexOf(first[0]), why });
+      }
+    }
     function* loop(b, again) {
       const outer = looping;
       for (let i = 0; again(i); i++) { looping = b; count(b); yield* run(b.do); }
@@ -133,10 +182,31 @@ const Rules = (() => {
     }
     const act = {
       *draw(b) {
-        const id = Object.keys(decks)[0], wanted = times(b.n);
+        const id = deckId(b.deck), wanted = times(b.n);
         let got = 0;
-        for (; id && got < wanted && decks[id].length; got++) me().hand.push(decks[id].pop());
+        for (let card; got < wanted && (card = yield* top(id, b)); got++) me().hand.push((state.card = card));
         yield { text: `${me().name} draws ${got === 1 ? 'a card' : `${got} cards`}${got < wanted ? ': the deck is empty' : ''}`, block: b.id };
+      },
+      *fill(b) {
+        const id = deckId(b.deck), wanted = times(b.n), laid = [];
+        for (let card; state.middle.length < wanted && (card = yield* top(id, b)); ) { state.middle.push(card); laid.push(title(card)); }
+        if (laid.length) yield { text: `Into the middle: ${laid.join(', ')}`, block: b.id };
+      },
+      *pick(b) {
+        const from = b.from === 'hand' ? me().hand : state.middle;
+        const can = from.filter((c) => (b.need === 'dice' ? pays(cell(c, b.column)) : b.need === 'value' ? (holder(b.value)[b.value] ?? 0) >= core.readFace(cell(c, b.column)).num : true));
+        if (!can.length) {
+          yield { text: `${me().name} finds no card to take`, block: b.id };
+          yield* run(b.else);
+          return;
+        }
+        const card = choose(can), before = state.card;
+        from.splice(from.indexOf(card), 1);
+        (b.to === 'keep' ? me().kept : discards[card.p]).push(card);
+        state.card = card;
+        yield { text: `${me().name} ${b.to === 'keep' ? 'takes' : 'discards'} ${title(card)}`, block: b.id };
+        yield* run(b.then);
+        state.card = before;
       },
       *roll(b) {
         // One kind of die, or the game's dice as they are, round again when more are asked for.
@@ -146,9 +216,18 @@ const Rules = (() => {
       },
       *reroll(b) {
         const [face, size] = group();
+        // The card the player is after, by their habit, and which of its symbols the dice already have.
+        const want = b.which === 'wanted' && state.middle.length ? { ...core.readFace(cell(choose(state.middle), b.column)).sym } : {};
+        const keep = (x) => {
+          const shows = String(die(x.d).faces[x.f]);
+          if (b.which === 'unmatched') return size > 1 && shows === face;
+          const useful = Object.keys(core.readFace(shows).sym).filter((s) => want[s] > 0);
+          for (const s of useful) want[s] -= core.readFace(shows).sym[s];
+          return useful.length > 0;
+        };
         let n = 0;
-        state.dice = state.dice.map((x) => (b.which === 'unmatched' && size > 1 && die(x.d).faces[x.f] === face ? x : (n++, throwDie(die(x.d)))));
-        yield { text: `${me().name} rolls ${n === 1 ? 'one die' : `${n} dice`} again: ${shown() || 'no dice'}`, block: b.id };
+        state.dice = state.dice.map((x) => (b.which !== 'all' && keep(x) ? x : (n++, throwDie(die(x.d)))));
+        if (n) yield { text: `${me().name} rolls ${n === 1 ? 'one die' : `${n} dice`} again: ${shown() || 'no dice'}`, block: b.id };
       },
       *change(b) {
         const at = holder(b.value), was = at[b.value];
@@ -189,6 +268,7 @@ const Rules = (() => {
           looping = null;
           yield* turn(rules.turn);
           yield* check();
+          yield* runOut();
         }
         over({ end: 'stuck', why: `After ${MAX_TURNS} turns nobody had won, so the game was stopped. Can these rules ever end?` });
       } catch (e) {
@@ -207,6 +287,30 @@ const Rules = (() => {
     return { ...s.value, state: run.state };
   }
 
-  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish };
+  // Rules as the sample game's own text tells them. Only for a game that still has what they use.
+  function sample(game) {
+    const deck = game.pieces.find((p) => p.kind === 'card' && ['Name', 'Needs', 'Points'].every((c) => p.cols.includes(c))), net = game.dice.find((d) => d.name === 'Net die');
+    if (!deck || !net) return null;
+    const block = (t, over) => ({ ...make(t), ...over });
+    const change = (value, op, by) => block('change', { value, op, by });
+    const named = (name, then, other = []) => block('if', { cond: { k: 'is', col: 'Name', text: name }, then, else: other });
+    const rich = block('if', { cond: { k: 'cmp', a: { k: 'var', id: 'coins' }, op: '≥', b: num(3) }, then: [change('coins', 'sub', num(3)), change('score', 'add', num(1))] });
+    return {
+      players: 2, habits: ['high:Points', 'low:Points', 'random', 'high:Points'],
+      values: [{ id: 'score', name: 'Points', start: 0 }, { id: 'coins', name: 'Coins', start: 2 }],
+      setup: [block('fill', { n: num(4), deck: deck.id })],
+      turn: [
+        block('roll', { n: num(3), die: net.id }),
+        block('repeat', { n: num(2), do: [block('reroll', { which: 'wanted', column: 'Needs' })] }),
+        block('pick', { need: 'dice', column: 'Needs', then: [change('score', 'add', { k: 'card', col: 'Points' }),
+          named('Harbour Sprat', [change('coins', 'add', num(1))]), named('Sunken Bell', [change('coins', 'add', num(2))])], else: [change('coins', 'add', num(1))] }),
+        rich,
+        block('fill', { n: num(4), deck: deck.id }),
+      ],
+      ends: [block('out', { deck: deck.id, value: 'score' })],
+    };
+  }
+
+  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, sample };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

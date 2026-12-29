@@ -126,13 +126,50 @@ require('./browser.js')(async ({ see, sleep, get, click, drag, press, shot, cent
   await click(await q(`[data-unvalue="${money}"]`));
   see('an unused value can be removed', (await rules('values')).length === 1);
 
+  // ---- step 3: cards and habits, with the sample's ready-made rules ----
+  const names = () => get("[...document.querySelectorAll('#ptlog li')].map((x) => x.textContent).reverse().join('|')");
+  const mine = await turn();
+  await click(await button('Use the ready-made rules of the sample game'));
+  see('it asks before replacing your blocks', await get("!!document.querySelector('dialog[open]')"));
+  await click(await button('Not now'));
+  see('"Not now" keeps your blocks', await turn() === mine, await turn());
+  await click(await button('Use the ready-made rules of the sample game'));
+  await click(await button('Replace'));
+  see('the ready-made rules are in', await turn() === 'roll,repeat,pick,if,fill', await turn());
+  await get("document.querySelector('.script').scrollTop = 0");
+  await shot('8-ready');
+  await get("document.querySelector('[data-list=turn]').scrollIntoView()");
+  await shot('9-ready-turn');
+  await playAll();
+  const end = await banner();
+  for (let i = 0; i < 600 && !/wins|tie/.test(await banner()); i++) await sleep(100);
+  const moves = await names();
+  see('the game ends with a winner or a tie', /wins|tie/.test(await banner()), end);
+  see('players take cards', /Player \d takes /.test(moves), moves.slice(-300));
+  see('cards lie in the middle and in front of players', await get("document.querySelectorAll('.middle .face, .middle > *').length") > 0 && await get("document.querySelector('.ptfelt').textContent.includes('kept')"));
+  await shot('10-sample-game');
+  await click(await button('Rules'));
+  await choose('select[data-habit="0"]', 'the lowest Points');
+  see('a habit is kept with the rules', await rules('habits').then((h) => h[0]) === 'low:Points', await rules('habits'));
+
+  // The card's own words decide: a special card.
+  await click(await q('[data-new="if"]'));
+  const special = await get("App.game.playtest.turn.at(-1).id");
+  await choose(`li[data-id="${special}"] > .head select[data-f=cond]`, 'the card’s');
+  for (const typed of ['', '12,50', 'Old Pike']) {
+    await type(`li[data-id="${special}"] > .head input[data-kind=text]`, typed);
+    await press('Tab', 9); await sleep(100);
+    see(`"${typed}" is kept as the card's name`, await get("App.game.playtest.turn.at(-1).cond.text") === typed);
+  }
+  await click(await q(`li[data-id="${special}"] > .head [data-remove]`));
+
   // Kept with the game.
   see('the table on Play was not touched', await get('JSON.stringify(App.game.table)') === table);
   const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return JSON.stringify([g.playtest.players, g.playtest.turn.map((b) => b.t)]); })()");
-  see('a saved file keeps the rules', file === '[2,["draw","roll","if"]]', file);
+  see('a saved file keeps the rules', file === '[2,["roll","repeat","pick","if","fill"]]', file);
   await sleep(1500);
   await get('location.reload()'); await sleep(800);
   if (await get("[...document.querySelectorAll('button')].some((b) => b.textContent === 'Open')")) await click(await button('Open'));
   await sleep(600);
-  see('the rules are still there after a reload', await turn() === 'draw,roll,if', await turn());
+  see('the rules are still there after a reload', await turn() === 'roll,repeat,pick,if,fill', await turn());
 });

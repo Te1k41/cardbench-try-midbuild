@@ -168,3 +168,5 @@ The game ends when the deck is empty. Most points wins; 3 coins are worth 1 poin
     return g;
   },
 };
+// For the tests of the playtest, which play the sample game.
+if (typeof module !== 'undefined') module.exports = { Make };
