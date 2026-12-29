@@ -729,7 +729,7 @@ const Rules = (() => {
     const named = (name, then, other = []) => block('if', { cond: { k: 'is', col: 'Name', text: name }, then, else: other });
     const rich = block('if', { cond: { k: 'cmp', a: { k: 'var', id: 'coins' }, op: '≥', b: num(3) }, then: [change('coins', 'sub', num(3)), change('score', 'add', num(1))] });
     return {
-      players: 2, habits: ['high:Points', 'low:Points', 'random', 'high:Points'],
+      players: 2, habits: ['high:Points', 'high:Points', 'high:Points', 'high:Points'],
       values: [{ id: 'score', name: 'Points', start: 0 }, { id: 'coins', name: 'Coins', start: 2 }],
       setup: [block('fill', { n: num(4), deck: deck.id })],
       turn: [
@@ -2418,6 +2418,8 @@ const Playtest = App.views.test = {
   },
   draw() {
     $$('.ptbar [data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === Playtest.mode));
+    // A game being watched belongs to the rules, cards and dice it was started with.
+    if (Playtest.mode === 'watch' && (!Playtest.run || Playtest.runMade !== Playtest.made())) Playtest.start();
     if (Playtest.mode === 'watch') Playtest.table(); else if (Playtest.mode === 'many') Playtest.results(); else Playtest.editor();
   },
 
@@ -2503,7 +2505,7 @@ const Playtest = App.views.test = {
     return part ? Playtest.find(id)?.block[part] : Playtest.rules[id];
   },
   uses: (value) => JSON.stringify([Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]).split(`"${value}"`).length - 1,
-  edited() { Playtest.run = null; Playtest.events = []; Playtest.result = null; Playtest.editor(); },
+  edited() { Playtest.run = null; Playtest.events = []; Playtest.result = null; Playtest.draw(); },
 
   // Snapping: a block follows the pointer, and a line shows where it will click in.
   down(e) {
@@ -2555,7 +2557,7 @@ const Playtest = App.views.test = {
 
   input(e) {
     const t = e.target, r = Playtest.rules;
-    if (t.dataset.players != null) { if (e.type === 'change') { Playtest.change(() => { r.players = +t.value; }); Playtest.edited(); Playtest.draw(); } return; }
+    if (t.dataset.players != null) { if (e.type === 'change') { Playtest.pause(); Playtest.change(() => { r.players = +t.value; }); Playtest.edited(); } return; }
     if (t.dataset.speed != null) { Playtest.speed = +t.value; if (Playtest.timer) Playtest.resume(); return; }
     if (t.dataset.habit != null) { if (e.type === 'change') { Playtest.change(() => { r.habits[t.dataset.habit] = t.value; }); Playtest.edited(); } return; }
     if (t.dataset.v) { if (e.type === 'change') Playtest.value(t); return; }
@@ -2604,7 +2606,7 @@ const Playtest = App.views.test = {
     if (!b || Playtest.dragged) return;
     const d = b.dataset;
     if (d.watch) { if (Playtest.many.made !== Playtest.made()) { Playtest.results(); return; } Playtest.watch(+d.watch); return; }
-    if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; if (d.mode === 'watch' && !Playtest.run) Playtest.start(); Playtest.draw(); return; }
+    if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; Playtest.draw(); return; }
     if (d.new) { const key = Rules.BLOCKS[d.new].where === 'ends' ? 'ends' : 'turn'; Playtest.change(() => Playtest.listFor(key).push(Rules.make(d.new))); Playtest.edited(); return; }
     if (d.unvalue) {
       const x = Playtest.rules.values.find((v) => v.id === d.unvalue), n = Playtest.uses(x.id);
@@ -2640,7 +2642,9 @@ const Playtest = App.views.test = {
     const rules = structuredClone(Playtest.rules), first = Math.floor(C.random() * 1e9), game = App.game;
     const many = Playtest.many = { total, list: [], players: rules.players, habits: rules.habits, made: Playtest.made() };
     const some = () => {
-      if (App.game !== game || Playtest.many !== many) return;
+      if (Playtest.many !== many) return;
+      // Undo, another game or a changed card: these games are no longer the person's rules.
+      if (App.game !== game || many.made !== Playtest.made()) { Playtest.busy = 0; if (App.tab === 'test' && Playtest.mode === 'many') Playtest.results(); return; }
       const until = performance.now() + 60;
       while (many.list.length < total && performance.now() < until) {
         many.list.push(Rules.one(game, rules, first + many.list.length));
@@ -2676,6 +2680,7 @@ const Playtest = App.views.test = {
     const rules = structuredClone(Playtest.rules), options = { seed: Playtest.seed };
     Playtest.outcome = Rules.finish(App.game, rules, options);
     Playtest.run = Rules.play(App.game, rules, options);
+    Playtest.runMade = Playtest.made();
     Playtest.events = []; Playtest.result = null;
   },
   step() {

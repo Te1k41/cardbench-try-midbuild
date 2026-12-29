@@ -312,7 +312,7 @@ const Rules = (() => {
     const named = (name, then, other = []) => block('if', { cond: { k: 'is', col: 'Name', text: name }, then, else: other });
     const rich = block('if', { cond: { k: 'cmp', a: { k: 'var', id: 'coins' }, op: '≥', b: num(3) }, then: [change('coins', 'sub', num(3)), change('score', 'add', num(1))] });
     return {
-      players: 2, habits: ['high:Points', 'low:Points', 'random', 'high:Points'],
+      players: 2, habits: ['high:Points', 'high:Points', 'high:Points', 'high:Points'],
       values: [{ id: 'score', name: 'Points', start: 0 }, { id: 'coins', name: 'Coins', start: 2 }],
       setup: [block('fill', { n: num(4), deck: deck.id })],
       turn: [

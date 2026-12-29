@@ -207,6 +207,22 @@ require('./browser.js')(async ({ see, sleep, get, click, drag, press, shot, cent
   await click(await button('Rules'));
   await press('z', 90, 2);
 
+  // ---- changes while watching ----
+  await click(await button('Play', "document.querySelector('.ptbar')"));
+  await choose('select[data-players]', '3');
+  see('another number of players while watching starts a new game', await get("document.querySelectorAll('.ptfelt .seat').length") === 3 && await get('Playtest.events.length') === 0);
+  await click(await button('Cards & pieces'));
+  await get("App.change(() => App.game.pieces[0].rows.splice(0, 3)); 1");
+  await click(await button('Playtest'));
+  await click(await button('Step'));
+  see('after cards are taken out of the sheet, watching starts afresh', await get('Playtest.run.state.decks[App.game.pieces[0].id].length + Playtest.run.state.middle.length') === await get('App.game.pieces[0].rows.reduce((n, r) => n + r.n, 0)') && await get('Playtest.events.length') === 1);
+  await click(await button('Play 1000 games'));
+  await get("App.change(() => { App.game.playtest.players = 2; }); 1");
+  await sleep(600);
+  see('a change while the 1000 are playing stops them and says so', (await results()).includes('have changed'), await results());
+  await press('z', 90, 2); await press('z', 90, 2); await press('z', 90, 2);
+  await click(await button('Rules'));
+
   // Kept with the game.
   see('the table on Play was not touched', await get('JSON.stringify(App.game.table)') === table);
   const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return JSON.stringify([g.playtest.players, g.playtest.turn.map((b) => b.t)]); })()");

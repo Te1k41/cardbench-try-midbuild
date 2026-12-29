@@ -14,6 +14,7 @@ Make a card and dice game, play it on a table on your screen, change it. It runs
 | Cards & pieces | Design a card once and fill it from a sheet, one row per card. Start from a ready-made layout, line layers up, save a text style and use it on many texts, and copy layers to another deck. Also tokens, tiles and boards. Excel and CSV files can be imported. |
 | Dice & odds | Any number of dice with any faces: numbers, words or icons. See the chance of each result, and of drawing a card. |
 | Play | Shuffle, draw, deal, hold and reroll dice, keep score, a hand for each player. |
+| Playtest | Snap rule blocks together and watch the app play them, one step at a time, with 2 to 4 players. Play 1000 games to see who wins how often and how long a game takes. |
 | Print | Cards and tokens at real size on A4, with cut marks and matching backs, to play at a real table. |
 
 ## Printing
