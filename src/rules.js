@@ -2,28 +2,46 @@
 // Nothing from a game is ever run as code. No page here: the same engine plays the watched game and the thousand.
 const Rules = (() => {
   const core = typeof C !== 'undefined' ? C : require('./core.js');
-  const MAX_TURNS = 1000, MAX_IN_TURN = 2000;
+  const MAX_TURNS = 1000, MAX_IN_TURN = 2000, MAX_BLOCKS = 100000;
+  const OPS = ['<', '≤', '=', '≥', '>'];
 
   // Every block there is. `where`: 'do' blocks act, 'ends' blocks say when the game is over.
-  // In `say`, [name] is a field the person fills in; `body` lists the stacks a block holds.
+  // In `say`, [name] is a field the person fills in; `body` lists the stacks a block holds, with their words.
   const BLOCKS = {
     draw: { where: 'do', name: 'draw cards', say: 'draw [n] cards', fields: { n: ['num', 1] } },
+    roll: { where: 'do', name: 'roll dice', say: 'roll [n] [die]', fields: { n: ['num', 3], die: ['die', ''] } },
+    reroll: { where: 'do', name: 'roll again', say: 'roll [which] again', fields: { which: ['pick', 'unmatched', [['unmatched', 'the dice that don’t match'], ['all', 'all the dice']]] } },
     change: { where: 'do', name: 'change a value', say: 'change [value]: [op] [by]', fields: { op: ['pick', 'add', [['add', 'add'], ['sub', 'take away'], ['set', 'set to']]], by: ['num', 1], value: ['value', 'score'] } },
+    if: { where: 'do', name: 'if … else', say: 'if [cond]', fields: { cond: ['cond', 'match'] }, body: [['then', ''], ['else', 'else']] },
+    repeat: { where: 'do', name: 'repeat', say: 'repeat [n] times', fields: { n: ['num', 2] }, body: [['do', '']] },
+    until: { where: 'do', name: 'repeat until', say: 'repeat until [cond]', fields: { cond: ['cond', 'cmp'] }, body: [['do', '']] },
+    stop: { where: 'do', name: 'end the turn', say: 'end this turn', fields: {} },
     win: { where: 'ends', name: 'first to a number wins', say: 'a player has [n] [value] or more: they win', fields: { n: ['num', 20], value: ['value', 'score'] } },
   };
   const num = (v) => ({ k: 'num', v });
-  const make = (t, id = core.uid()) => ({ id, t, ...Object.fromEntries(Object.entries(BLOCKS[t].fields).map(([k, [kind, start]]) => [k, kind === 'num' ? num(start) : start])) });
+  const condition = (kind) => (kind === 'cmp' ? { k: 'cmp', a: { k: 'var', id: 'score' }, op: '≥', b: num(10) } : { k: 'match', n: num(2) });
+  const make = (t, id = core.uid()) => ({
+    id, t,
+    ...Object.fromEntries(Object.entries(BLOCKS[t].fields).map(([k, [kind, start]]) => [k, kind === 'num' ? num(start) : kind === 'cond' ? condition(start) : start])),
+    ...Object.fromEntries((BLOCKS[t].body || []).map(([k]) => [k, []])),
+  });
   const fresh = () => ({ players: 2, habits: ['random', 'random', 'random', 'random'], values: [{ id: 'score', name: 'Score', start: 0 }], setup: [], turn: [], ends: [make('win')] });
 
   // ---- rules from a file or from storage: keep what is known, drop the rest ----
   const finite = (v, d = 0) => (Number.isFinite(+v) && v !== null && v !== '' ? core.clamp(+v, -1e6, 1e6) : d);
-  const expr = (e) => (e?.k === 'var' ? { k: 'var', id: String(e.id) } : num(e?.k === 'num' ? finite(e.v) : 0));
+  const expr = (e) => {
+    if (e?.k === 'var') return { k: 'var', id: String(e.id) };
+    if (e?.k === 'sym') return { k: 'sym', name: String(e.name).slice(0, 30) };
+    return ['sum', 'same', 'turn', 'hand'].includes(e?.k) ? { k: e.k } : num(e?.k === 'num' ? finite(e.v) : 0);
+  };
+  const cond = (c) => (c?.k === 'cmp' ? { k: 'cmp', a: expr(c.a), op: OPS.includes(c.op) ? c.op : '≥', b: expr(c.b) } : { k: 'match', n: c?.k === 'match' ? expr(c.n) : num(2) });
   function clean(x) {
-    const values = (Array.isArray(x?.values) ? x.values : []).filter(Boolean).slice(0, 20).map((v) => ({ id: /^[\w-]{1,40}$/.test(v.id) ? v.id : core.uid(), name: String(v.name ?? 'Value').slice(0, 30), start: finite(v.start) }));
+    const values = (Array.isArray(x?.values) ? x.values : []).filter(Boolean).slice(0, 20).map((v) => ({ id: /^[\w-]{1,40}$/.test(v.id) ? v.id : core.uid(), name: String(v.name ?? 'Value').slice(0, 30), start: finite(v.start), shared: !!v.shared }));
     let count = 0;
-    const list = (a, where, depth) => (Array.isArray(a) && depth < 8 ? a : []).filter((b) => BLOCKS[b?.t]?.where === where && ++count <= 300).map((b) => {
+    const list = (a, where, depth) => (Array.isArray(a) && depth < 40 ? a : []).filter((b) => Object.hasOwn(BLOCKS, b?.t) && BLOCKS[b.t].where === where && ++count <= 2000).map((b) => {
       const def = BLOCKS[b.t], out = { id: /^[\w-]{1,40}$/.test(b.id) ? b.id : core.uid(), t: b.t };
-      for (const [k, [kind, start, options]] of Object.entries(def.fields)) out[k] = kind === 'num' ? expr(b[k]) : kind === 'pick' ? (options.some(([o]) => o === b[k]) ? b[k] : start) : String(b[k] ?? start).slice(0, 80);
+      for (const [k, [kind, start, options]] of Object.entries(def.fields)) out[k] = kind === 'num' ? expr(b[k]) : kind === 'cond' ? cond(b[k]) : kind === 'pick' ? (options.some(([o]) => o === b[k]) ? b[k] : start) : String(b[k] ?? start).slice(0, 80);
+      for (const [k] of def.body || []) out[k] = list(b[k], 'do', depth + 1);
       return out;
     });
     return {
@@ -50,24 +68,68 @@ const Rules = (() => {
       decks[p.id] = core.shuffle(p.rows.flatMap((r) => Array.from({ length: r.n }, () => ({ p: p.id, r: r.id }))), rnd);
       discards[p.id] = [];
     }
-    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: Object.fromEntries(rules.values.map((v) => [v.id, v.start])), hand: [] }));
-    const state = { players, decks, discards, seat: 0, turns: 0 };
-    let inTurn = 0;
+    const start = (shared) => Object.fromEntries(rules.values.filter((v) => !!v.shared === shared).map((v) => [v.id, v.start]));
+    const players = Array.from({ length: rules.players }, (_, i) => ({ name: names[i] || `Player ${i + 1}`, values: start(false), hand: [] }));
+    const state = { players, decks, discards, shared: start(true), dice: [], seat: 0, turns: 0 };
+    const STOP = {};
+    let inTurn = 0, total = 0, looping = null;
     const over = (result) => { throw Object.assign(new Error('over'), { result: { turns: state.turns, winner: null, ...result } }); };
-    const count = (b) => { if (++inTurn > MAX_IN_TURN) over({ end: 'stuck', why: `One turn never finished: the block “${BLOCKS[b.t].name}” kept going.` }); };
+    const count = (b) => {
+      if (++inTurn > MAX_IN_TURN) over({ end: 'stuck', why: `One turn never finished: the block “${BLOCKS[(looping || b).t].name}” kept going.` });
+      if (++total > MAX_BLOCKS) over({ end: 'stuck', why: `The game ran ${MAX_BLOCKS.toLocaleString('en')} blocks without ending, so it was stopped.` });
+    };
     const me = () => players[state.seat];
     const valueName = (id) => rules.values.find((v) => v.id === id)?.name ?? 'a value that is gone';
-    const get = (e) => (e.k === 'var' ? me().values[e.id] ?? 0 : e.v);
+    const holder = (id) => (Object.hasOwn(state.shared, id) ? state.shared : me().values);
+
+    const die = (id) => game.dice.find((d) => d.id === id);
+    const faces = () => state.dice.map((x) => die(x.d).faces[x.f]);
+    const throwDie = (d) => ({ d: d.id, f: Math.floor(rnd() * d.faces.length) });
+    const shown = () => faces().map((f) => String(f).replace(/\[([a-z0-9-]+)\]/gi, ' $1 ').replace(/\s+/g, ' ').trim() || 'blank').join(', ');
+    // The largest group of dice that show the same face.
+    const group = () => {
+      const by = new Map();
+      for (const f of faces()) by.set(f, (by.get(f) || 0) + 1);
+      return [...by].sort((a, b) => b[1] - a[1])[0] || ['', 0];
+    };
+
+    const get = (e) => {
+      if (e.k === 'var') return holder(e.id)[e.id] ?? 0;
+      if (e.k === 'sum') return faces().reduce((n, f) => n + core.readFace(f).num, 0);
+      if (e.k === 'sym') return faces().reduce((n, f) => n + (core.readFace(f).sym[e.name] || 0), 0);
+      if (e.k === 'same') return group()[1];
+      if (e.k === 'turn') return Math.ceil(state.turns / players.length);
+      return e.k === 'hand' ? me().hand.length : e.v;
+    };
     const times = (e) => core.clamp(Math.floor(get(e)), 0, 500);
+    const holds = (c) => {
+      if (c.k === 'match') return group()[1] >= get(c.n);
+      const a = get(c.a), b = get(c.b);
+      return { '<': a < b, '≤': a <= b, '=': a === b, '≥': a >= b, '>': a > b }[c.op];
+    };
+    const word = (e) => {
+      if (e.k === 'var') return valueName(e.id);
+      if (e.k === 'num') return String(e.v);
+      if (e.k === 'sym') return `${e.name} on the dice`;
+      return { sum: 'dice total', same: 'dice alike', turn: 'turn number', hand: 'cards in hand' }[e.k];
+    };
+    const asks = (c) => (c.k === 'match' ? `at least ${get(c.n)} dice match` : `${word(c.a)} ${c.op} ${word(c.b)}`);
 
     function* check() {
       for (const b of rules.ends) {
         if (b.t !== 'win') continue;
-        const target = get(b.n), winner = players.findIndex((p) => (p.values[b.value] ?? 0) >= target);
+        const target = get(b.n), shared = Object.hasOwn(state.shared, b.value);
+        // A shared value that reaches the number is won by whoever is playing.
+        const winner = shared ? (state.shared[b.value] >= target ? state.seat : -1) : players.findIndex((p) => (p.values[b.value] ?? 0) >= target);
         if (winner < 0) continue;
-        yield { text: `${players[winner].name} wins with ${players[winner].values[b.value]} ${valueName(b.value)}`, block: b.id };
+        yield { text: `${players[winner].name} wins with ${shared ? state.shared[b.value] : players[winner].values[b.value]} ${valueName(b.value)}`, block: b.id };
         over({ end: 'win', winner });
       }
+    }
+    function* loop(b, again) {
+      const outer = looping;
+      for (let i = 0; again(i); i++) { looping = b; count(b); yield* run(b.do); }
+      looping = outer;
     }
     const act = {
       *draw(b) {
@@ -76,27 +138,56 @@ const Rules = (() => {
         for (; id && got < wanted && decks[id].length; got++) me().hand.push(decks[id].pop());
         yield { text: `${me().name} draws ${got === 1 ? 'a card' : `${got} cards`}${got < wanted ? ': the deck is empty' : ''}`, block: b.id };
       },
+      *roll(b) {
+        // One kind of die, or the game's dice as they are, round again when more are asked for.
+        const pool = b.die ? [die(b.die)].filter((d) => d?.faces.length) : game.dice.filter((d) => d.faces.length).flatMap((d) => Array.from({ length: d.n }, () => d));
+        state.dice = pool.length ? Array.from({ length: Math.min(times(b.n), 50) }, (_, i) => throwDie(pool[i % pool.length])) : [];
+        yield { text: pool.length ? `${me().name} rolls ${shown() || 'no dice'}` : 'There are no dice to roll. Make some on “Dice & odds”.', block: b.id };
+      },
+      *reroll(b) {
+        const [face, size] = group();
+        let n = 0;
+        state.dice = state.dice.map((x) => (b.which === 'unmatched' && size > 1 && die(x.d).faces[x.f] === face ? x : (n++, throwDie(die(x.d)))));
+        yield { text: `${me().name} rolls ${n === 1 ? 'one die' : `${n} dice`} again: ${shown() || 'no dice'}`, block: b.id };
+      },
       *change(b) {
-        const was = me().values[b.value];
+        const at = holder(b.value), was = at[b.value];
         if (was === undefined) return;
         const by = get(b.by);
-        me().values[b.value] = b.op === 'set' ? by : was + (b.op === 'sub' ? -by : by);
-        yield { text: `${me().name}: ${valueName(b.value)} ${was} → ${me().values[b.value]}`, block: b.id };
+        at[b.value] = core.clamp(b.op === 'set' ? by : was + (b.op === 'sub' ? -by : by), -1e9, 1e9);
+        yield { text: `${at === state.shared ? 'For everyone' : me().name}: ${valueName(b.value)} ${was} → ${at[b.value]}`, block: b.id };
         yield* check();
       },
+      *if(b) {
+        const yes = holds(b.cond);
+        yield { text: `${me().name}: ${asks(b.cond)}? ${yes ? 'Yes' : 'No'}`, block: b.id };
+        yield* run(yes ? b.then : b.else);
+      },
+      *repeat(b) {
+        const n = times(b.n);
+        yield* loop(b, (i) => i < n);
+      },
+      *until(b) { yield* loop(b, () => !holds(b.cond)); },
+      stop() { throw STOP; },
     };
     function* run(list) {
       for (const b of list) { count(b); yield* act[b.t](b); }
     }
+    // "end this turn" leaves the turn from however deep it is.
+    function* turn(list) {
+      try { yield* run(list); } catch (e) { if (e !== STOP) throw e; }
+    }
     function* whole() {
       try {
         if (!rules.ends.length) over({ end: 'stuck', why: 'No block ever ends the game. Snap one into “The game ends when”.' });
-        yield* run(rules.setup);
+        yield* turn(rules.setup);
         while (state.turns < MAX_TURNS) {
           state.seat = state.turns % players.length;
           state.turns++;
+          state.dice = [];
           inTurn = 0;
-          yield* run(rules.turn);
+          looping = null;
+          yield* turn(rules.turn);
           yield* check();
         }
         over({ end: 'stuck', why: `After ${MAX_TURNS} turns nobody had won, so the game was stopped. Can these rules ever end?` });
@@ -116,6 +207,6 @@ const Rules = (() => {
     return { ...s.value, state: run.state };
   }
 
-  return { BLOCKS, MAX_TURNS, make, fresh, clean, play, finish };
+  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

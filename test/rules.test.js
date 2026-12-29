@@ -40,3 +40,47 @@ test('rules from a file: only known blocks and plain values come through', () =>
   assert.deepEqual(got.turn.map((b) => [b.t, b.n, b.extra, b.code]), [['draw', { k: 'num', v: 2 }, undefined, undefined]]);
   assert.deepEqual(got.ends[0].n, { k: 'num', v: 0 });
 });
+
+const d6 = (n) => ({ id: 'six', name: 'Die', n, faces: ['1', '2', '3', '4', '5', '6'] });
+const roll = (n, die = '') => ({ id: 'ro', t: 'roll', n: num(n), die });
+const when = (cond, then, other = []) => ({ id: 'if', t: 'if', cond, then, else: other });
+const match = (n) => ({ k: 'match', n: num(n) });
+
+test('the example: draw 2, roll 3 dice, two that match score 5, first to 20 wins', () => {
+  const game = { ...deck(60), dice: [d6(3)] };
+  const example = rules([draw(2), roll(3), when(match(2), [score(5)])]);
+  const { events, state, result } = all(game, example, 3);
+  assert.equal(result.end, 'win');
+  let points = 0, faces = [];
+  for (const e of events) {
+    const rolled = /rolls (.+)$/.exec(e);
+    if (rolled) faces = rolled[1].split(', ');
+    if (/Score \d+ → \d+/.test(e)) { assert.ok(new Set(faces).size < 3, `scored on ${faces}`); points += 5; }
+  }
+  assert.equal(state.players.reduce((n, p) => n + p.values.score, 0), points);
+  assert.equal(state.dice.length, 3);
+  const threeOnly = all(game, rules([draw(2), roll(3), when(match(3), [score(5)])]), 3).result;
+  assert.ok(threeOnly.turns > result.turns, 'asking for three makes a longer game');
+});
+test('repeats, until, stop, compare, else, and values of your own', () => {
+  const r = rules([], { values: [{ id: 'score', name: 'Score', start: 0 }, { id: 'money', name: 'Money', start: 10 }, { id: 'pot', name: 'Pot', start: 0, shared: true }] });
+  r.turn = [
+    { id: 'rp', t: 'repeat', n: num(3), do: [{ id: 'm', t: 'change', value: 'money', op: 'sub', by: num(1) }, { id: 'p', t: 'change', value: 'pot', op: 'add', by: num(1) }] },
+    { id: 'un', t: 'until', cond: { k: 'cmp', a: { k: 'var', id: 'money' }, op: '≤', b: num(5) }, do: [{ id: 'm2', t: 'change', value: 'money', op: 'sub', by: num(1) }] },
+    when({ k: 'cmp', a: { k: 'var', id: 'pot' }, op: '>', b: num(3) }, [score(10)], [score(1), { id: 'st', t: 'stop' }]),
+    score(100),
+  ];
+  r.ends[0].n = num(111);
+  const { state, result } = all(deck(5), r);
+  assert.deepEqual([state.shared.pot, state.players[0].values.money, state.players[0].values.pot], [3 * result.turns, 2, undefined], 'values stay from turn to turn, shared ones are one');
+  assert.equal(result.end, 'win');
+  assert.equal(all(deck(5), r).events.filter((e) => /Player 1: Score 0 → 1$/.test(e)).length, 1);
+});
+test('a repeat that never stops is stopped and named; odd dice blocks do no harm', () => {
+  const stuck = all(deck(5), rules([{ id: 'un', t: 'until', cond: match(2), do: [] }])).result;
+  assert.equal(stuck.end, 'stuck');
+  assert.match(stuck.why, /repeat until/);
+  assert.match(all(deck(5), rules([roll(3), score(20)])).events[0], /no dice/);
+  const kept = Rules.clean(rules([when(match(2), [draw(1), { t: 'evil' }])]));
+  assert.deepEqual([kept.turn[0].then.length, kept.turn[0].else, kept.turn[0].cond], [1, [], { k: 'match', n: num(2) }]);
+});

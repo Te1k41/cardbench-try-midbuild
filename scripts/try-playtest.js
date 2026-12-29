@@ -74,13 +74,65 @@ require('./browser.js')(async ({ see, sleep, get, click, drag, press, shot, cent
   await press('z', 90, 2); await press('z', 90, 2);
   see('undo brings the blocks back', await turn() === 'draw,change' && (await rules('ends')).length === 1, await turn());
 
+  // ---- step 2: the example, from blocks: draw 2, roll 3, if two match score 5 ----
+  const inner = async (type, list) => snap(type, list);
+  await click(await q(`li[data-id="${await id('change')}"] [data-remove]`));
+  await snap('roll', 'turn');
+  await snap('if', 'turn');
+  const when = await id('if');
+  await inner('change', `${when}.then`);
+  see('a block snaps inside "if"', (await rules('turn')).find((b) => b.t === 'if').then.map((b) => b.t).join() === 'change', await turn());
+  const inside = await get("App.game.playtest.turn.find((b) => b.t === 'if').then[0].id");
+  await type(`li[data-id="${inside}"] input[data-kind=number]`, '5');
+  await press('Tab', 9);
+  see('the example is built', await turn() === 'draw,roll,if', await turn());
+  await shot('5-example');
+  await choose('select[data-players]', '2');
+  await playAll();
+  const won = await waitFor('wins', 30000);
+  const log = await get("[...document.querySelectorAll('#ptlog li')].map((x) => x.textContent).reverse().join('|')");
+  see('three dice are on the table', await get("document.querySelectorAll('.ptdice .die-svg').length") === 3);
+  see('dice are rolled and a match scores 5', /rolls .+, .+, .+?\|Player \d: at least 2 dice match\? Yes\|Player \d: Score 0 → 5/.test(log) && won.includes('wins'), log.slice(0, 300));
+  see('no match scores nothing', !/match\? No\|Player \d: Score/.test(log), log.slice(0, 300));
+  await shot('6-dice');
+
+  // Repeats, and a value of one's own.
+  await click(await button('Rules'));
+  await click(await button('Add a value'));
+  await type('.vrow:nth-child(2) [data-v=name]', 'Money');
+  await press('Tab', 9); await sleep(100);
+  see('Tab goes on to the next box', await get('document.activeElement.dataset.v') === 'start');
+  for (const [typed, what] of [['', 'an empty box'], ['abc', 'letters']]) {
+    await type('.vrow:nth-child(2) [data-v=start]', typed); await press('Tab', 9); await sleep(100);
+    see(`${what} as a start value changes nothing`, (await rules('values'))[1].start === 0, await rules('values'));
+  }
+  await type('.vrow:nth-child(2) [data-v=start]', '12,50'); await press('Tab', 9); await sleep(100);
+  see('a start of 12,50 is read as 12.5', (await rules('values'))[1].start === 12.5, await rules('values'));
+  await snap('repeat', 'turn');
+  const again = await id('repeat');
+  await inner('change', `${again}.do`);
+  const paid = await get("App.game.playtest.turn.find((b) => b.t === 'repeat').do[0].id");
+  const money = (await rules('values'))[1].id;
+  await choose(`li[data-id="${paid}"] select[data-f=value]`, 'Money');
+  await choose(`li[data-id="${paid}"] select[data-f=op]`, 'take away');
+  see('a value in use cannot be removed', (await click(await q(`[data-unvalue="${money}"]`)), await rules('values')).length === 2);
+  await click(await button('Watch'));
+  await click(await button('Start over'));
+  for (let i = 0; i < 8; i++) await click(await button('Step'));
+  see('the repeat takes money twice', await get("document.querySelector('#ptlog').textContent.includes('Money 11.5 → 10.5')"), await get("document.querySelector('#ptlog').textContent"));
+  await click(await button('Rules'));
+  await shot('7-values');
+  await click(await q(`li[data-id="${again}"] > .head [data-remove]`));
+  await click(await q(`[data-unvalue="${money}"]`));
+  see('an unused value can be removed', (await rules('values')).length === 1);
+
   // Kept with the game.
   see('the table on Play was not touched', await get('JSON.stringify(App.game.table)') === table);
   const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return JSON.stringify([g.playtest.players, g.playtest.turn.map((b) => b.t)]); })()");
-  see('a saved file keeps the rules', file === '[4,["draw","change"]]', file);
+  see('a saved file keeps the rules', file === '[2,["draw","roll","if"]]', file);
   await sleep(1500);
   await get('location.reload()'); await sleep(800);
   if (await get("[...document.querySelectorAll('button')].some((b) => b.textContent === 'Open')")) await click(await button('Open'));
   await sleep(600);
-  see('the rules are still there after a reload', await turn() === 'draw,change', await turn());
+  see('the rules are still there after a reload', await turn() === 'draw,roll,if', await turn());
 });

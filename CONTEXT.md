@@ -11,7 +11,7 @@ Use these instead of doing the work by hand. Read a script only to change it.
 
 ## Test
 All must pass before a push.
-- `node --test`: 27 tests pass. They cover `src/core.js`, `src/rules.js`, `scripts/check.js`, and that sizes in the README and the app have no decimals.
+- `node --test`: 30 tests pass. They cover `src/core.js`, `src/rules.js`, `scripts/check.js`, and that sizes in the README and the app have no decimals.
 - `npm run lint`: passes. Needs `npm install` once.
 - `node scripts/check-structure.mjs`: passes.
 

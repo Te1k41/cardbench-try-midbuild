@@ -22,32 +22,68 @@ const Playtest = App.views.test = {
   },
 
   // ---- the blocks ----
+  // The symbols on this game's dice, to count them.
+  symbols: () => [...new Set(App.game.dice.flatMap((d) => d.faces.flatMap((f) => Object.keys(C.readFace(f).sym))))],
   editor() {
     const r = Playtest.rules, palette = (where, title) => `<h3>${title}</h3>${Object.entries(Rules.BLOCKS).filter(([, d]) => d.where === where).map(([t, d]) => `<button class="blk new ${where}" data-new="${t}">${esc(d.name)}</button>`).join('')}`;
-    const stack = (key, where, list, hint) => `<ol class="stack" data-list="${key}" data-where="${where}">${list.map(Playtest.block).join('') || `<li class="hint">${hint}</li>`}</ol>`;
+    const value = (x) => `<div class="vrow" data-value="${esc(x.id)}"><input data-v="name" value="${esc(x.name)}" maxlength="30" aria-label="Name of the value"><label class="inline">starts at<input inputmode="decimal" data-v="start" value="${x.start}"></label><label class="inline"><input type="checkbox" data-v="shared" ${x.shared ? 'checked' : ''}>one for everyone</label><button class="x" data-unvalue="${esc(x.id)}" title="Remove this value" aria-label="Remove this value">×</button></div>`;
     $('#ptbody').innerHTML = `<aside class="left palette" id="palette"><p class="hint">Drag a block into the rules, or click it. Drag it back here to take it out.</p>${palette('do', 'What happens')}${palette('ends', 'When it ends')}</aside>
       <section class="script" id="script">
-        <div class="hat"><h2>At the start of the game</h2>${stack('setup', 'do', r.setup, 'Nothing happens before the first turn.')}</div>
-        <div class="hat"><h2>Each turn, for one player after the other</h2>${stack('turn', 'do', r.turn, 'Snap here what a player does on their turn.')}</div>
-        <div class="hat"><h2>The game ends when</h2>${stack('ends', 'ends', r.ends, 'Without a block here, the game can never end.')}</div>
+        <div class="hat"><h2>Your values</h2><p class="hint">What the game keeps count of, such as score or money.</p><div class="vrows">${r.values.map(value).join('')}</div><button data-pt="value">Add a value</button></div>
+        <div class="hat"><h2>At the start of the game</h2>${Playtest.stack('setup', 'do', r.setup, 'Nothing happens before the first turn.')}</div>
+        <div class="hat"><h2>Each turn, for one player after the other</h2>${Playtest.stack('turn', 'do', r.turn, 'Snap here what a player does on their turn.')}</div>
+        <div class="hat"><h2>The game ends when</h2>${Playtest.stack('ends', 'ends', r.ends, 'Without a block here, the game can never end.')}</div>
       </section>`;
   },
+  stack: (key, where, list, hint) => `<ol class="stack" data-list="${key}" data-where="${where}">${list.map(Playtest.block).join('') || `<li class="hint">${hint}</li>`}</ol>`,
+  // A list to choose from. A choice that is gone (a removed die) stays visible as such.
+  pick(path, kind, chosen, list, label) {
+    const all = list.some(([o]) => o === chosen) ? list : [...list, [chosen, '(gone)']];
+    return `<select data-f="${path}" data-kind="${kind}" aria-label="${label}">${all.map(([o, n]) => `<option value="${esc(o)}" ${o === chosen ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  },
+  expr(path, e) {
+    const list = [['num', 'number'], ...Playtest.rules.values.map((x) => [`var:${x.id}`, x.name]), ['same', 'most dice alike'], ['sum', 'dice total'],
+      ...Playtest.symbols().map((s) => [`sym:${s}`, `${s} on the dice`]), ['turn', 'turn number'], ['hand', 'cards in hand']];
+    const chosen = e.k === 'var' ? `var:${e.id}` : e.k === 'sym' ? `sym:${e.name}` : e.k;
+    return `<span class="expr">${Playtest.pick(path, 'expr', chosen, list, 'Which number')}${e.k === 'num' ? `<input inputmode="decimal" data-f="${path}" data-kind="number" value="${e.v}" aria-label="Number">` : ''}</span>`;
+  },
+  cond(path, c) {
+    const kind = Playtest.pick(path, 'cond', c.k, [['match', 'dice match, at least'], ['cmp', 'compare']], 'What is asked');
+    if (c.k === 'match') return kind + Playtest.expr(`${path}.n`, c.n);
+    return kind + Playtest.expr(`${path}.a`, c.a) + Playtest.pick(`${path}.op`, 'pick', c.op, Rules.OPS.map((o) => [o, o]), 'How to compare') + Playtest.expr(`${path}.b`, c.b);
+  },
   block(b) {
-    const def = Rules.BLOCKS[b.t], r = Playtest.rules;
+    const def = Rules.BLOCKS[b.t];
     const field = (name) => {
       const [kind, , options] = def.fields[name], v = b[name];
-      if (kind === 'num') return `<span class="expr"><select data-f="${name}" data-kind="expr" aria-label="Which number">${[['num', 'number'], ...r.values.map((x) => [`var:${x.id}`, x.name])].map(([o, n]) => `<option value="${esc(o)}" ${o === (v.k === 'var' ? `var:${v.id}` : v.k) ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>${v.k === 'num' ? `<input inputmode="decimal" data-f="${name}" data-kind="number" value="${v.v}" aria-label="Number">` : ''}</span>`;
-      const list = kind === 'value' ? r.values.map((x) => [x.id, x.name]) : options;
-      return `<select data-f="${name}" aria-label="${kind === 'value' ? 'Which value' : 'What to do'}">${list.map(([o, n]) => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+      if (kind === 'num') return Playtest.expr(name, v);
+      if (kind === 'cond') return Playtest.cond(name, v);
+      if (kind === 'value') return Playtest.pick(name, 'pick', v, Playtest.rules.values.map((x) => [x.id, x.name]), 'Which value');
+      if (kind === 'die') return Playtest.pick(name, 'pick', v, [['', 'of the game’s dice'], ...App.game.dice.map((d) => [d.id, d.name])], 'Which dice');
+      return Playtest.pick(name, 'pick', v, options, 'What to do');
     };
-    return `<li class="blk ${def.where}" data-id="${b.id}"><div class="head">${def.say.split(/\[(\w+)\]/).map((part, i) => (i % 2 ? field(part) : `<span>${esc(part.trim())}</span>`)).join('')}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div></li>`;
+    const words = def.say.split(/\[(\w+)\]/).map((part, i) => (i % 2 ? field(part) : part.trim() ? `<span>${esc(part.trim())}</span>` : '')).join('');
+    const inner = (def.body || []).map(([key, word]) => (word ? `<div class="elseword">${word}</div>` : '') + Playtest.stack(`${b.id}.${key}`, 'do', b[key], 'Drag blocks in here.')).join('');
+    return `<li class="blk ${def.where} ${def.body ? 'holds' : ''}" data-id="${b.id}"><div class="head">${words}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div>${inner}</li>`;
   },
-  // The list a block is in and its place there.
+  // The list a block is in and its place there, however deep.
   find(id, lists = [Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]) {
-    for (const list of lists) { const i = list.findIndex((b) => b.id === id); if (i >= 0) return { list, i, block: list[i] }; }
+    for (const list of lists) {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
+        if (b.id === id) return { list, i, block: b };
+        const inside = Playtest.find(id, (Rules.BLOCKS[b.t].body || []).map(([key]) => b[key]));
+        if (inside) return inside;
+      }
+    }
     return null;
   },
-  listFor: (key) => Playtest.rules[key],
+  // "turn", or a place inside a block: "<id of the block>.then".
+  listFor(key) {
+    const [id, part] = key.split('.');
+    return part ? Playtest.find(id)?.block[part] : Playtest.rules[id];
+  },
+  uses: (value) => JSON.stringify([Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]).split(`"${value}"`).length - 1,
   edited() { Playtest.run = null; Playtest.events = []; Playtest.result = null; Playtest.editor(); },
 
   // Snapping: a block follows the pointer, and a line shows where it will click in.
@@ -88,7 +124,9 @@ const Playtest = App.views.test = {
         let block;
         if (type) block = Rules.make(type); else { const f = Playtest.find(id); [block] = f.list.splice(f.i, 1); }
         if (bin) return;
-        const list = Playtest.listFor(key), i = before ? list.findIndex((b) => b.id === before) : list.length;
+        const list = Playtest.listFor(key);
+        if (!list) return;
+        const i = before ? list.findIndex((b) => b.id === before) : list.length;
         list.splice(i < 0 ? list.length : i, 0, block);
       });
       Playtest.edited();
@@ -100,21 +138,45 @@ const Playtest = App.views.test = {
     const t = e.target, r = Playtest.rules;
     if (t.dataset.players != null) { if (e.type === 'change') { Playtest.change(() => { r.players = +t.value; }); Playtest.edited(); Playtest.draw(); } return; }
     if (t.dataset.speed != null) { Playtest.speed = +t.value; if (Playtest.timer) Playtest.resume(); return; }
+    if (t.dataset.v) { if (e.type === 'change') Playtest.value(t); return; }
     const li = t.closest('li.blk'), f = t.dataset.f;
     if (!li || !f) return;
     const { block } = Playtest.find(li.dataset.id);
+    // "cond.a" is the left side of the question the block asks.
+    const path = f.split('.'), name = path.pop(), at = path.reduce((o, p) => o[p], block);
     if (t.dataset.kind === 'number') {
       // Half a number is not a change yet; an empty box goes back to what it was.
       // A comma is a decimal point here, as many people write it.
       const n = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/.test(t.value) ? Number(t.value.replace(',', '.')) : NaN;
-      if (!Number.isFinite(n)) { if (e.type === 'change') t.value = block[f].v; return; }
-      if (block[f].v !== n) Playtest.change(() => { block[f].v = C.clamp(n, -1e6, 1e6); }, block.id + f);
+      if (!Number.isFinite(n)) { if (e.type === 'change') t.value = at[name].v; return; }
+      if (at[name].v !== n) Playtest.change(() => { at[name].v = C.clamp(n, -1e6, 1e6); }, block.id + f);
       Playtest.run = null;
       return;
     }
     if (e.type !== 'change') return;
-    Playtest.change(() => { block[f] = t.dataset.kind === 'expr' ? (t.value.startsWith('var:') ? { k: 'var', id: t.value.slice(4) } : { k: 'num', v: 0 }) : t.value; });
+    const [kind, ...rest] = t.value.split(':'), of = rest.join(':');
+    Playtest.change(() => {
+      if (t.dataset.kind === 'cond') at[name] = Rules.condition(t.value);
+      else if (t.dataset.kind !== 'expr') at[name] = t.value;
+      else at[name] = kind === 'var' ? { k: kind, id: of } : kind === 'sym' ? { k: kind, name: of } : kind === 'num' ? { k: kind, v: 0 } : { k: kind };
+    });
     Playtest.edited();
+  },
+  // A change under "Your values".
+  value(t) {
+    const x = Playtest.rules.values.find((v) => v.id === t.closest('[data-value]').dataset.value), key = t.dataset.v;
+    const n = /^\s*-?(\d+([.,]\d*)?|[.,]\d+)\s*$/.test(t.value) ? Number(t.value.replace(',', '.')) : NaN;
+    // An empty name or half a number goes back to what it was.
+    if (key === 'shared') Playtest.change(() => { x.shared = t.checked; });
+    else if (key === 'name' && t.value.trim()) Playtest.change(() => { x.name = t.value.trim(); });
+    else if (key === 'start' && Number.isFinite(n)) Playtest.change(() => { x.start = C.clamp(n, -1e6, 1e6); });
+    else t.value = x[key];
+    // The lists in the blocks show the new name; the person stays in the box they went to.
+    setTimeout(() => {
+      const next = document.activeElement, row = next?.closest?.('[data-value]')?.dataset.value, k = next?.dataset?.v;
+      Playtest.edited();
+      if (row && k) $(`[data-value="${row}"] [data-v="${k}"]`)?.focus();
+    });
   },
   click(e) {
     const b = e.target.closest('button');
@@ -122,8 +184,16 @@ const Playtest = App.views.test = {
     const d = b.dataset;
     if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; if (d.mode === 'watch' && !Playtest.run) Playtest.start(); Playtest.draw(); return; }
     if (d.new) { const key = Rules.BLOCKS[d.new].where === 'ends' ? 'ends' : 'turn'; Playtest.change(() => Playtest.listFor(key).push(Rules.make(d.new))); Playtest.edited(); return; }
+    if (d.unvalue) {
+      const x = Playtest.rules.values.find((v) => v.id === d.unvalue), n = Playtest.uses(x.id);
+      if (n) App.toast(`“${x.name}” is used by ${n === 1 ? 'a block' : `${n} blocks`}. Change or remove that first.`);
+      else if (Playtest.rules.values.length === 1) App.toast('The game needs at least one value.');
+      else { Playtest.change(() => { Playtest.rules.values = Playtest.rules.values.filter((v) => v !== x); }); Playtest.edited(); }
+      return;
+    }
     if (d.remove) { Playtest.change(() => { const f = Playtest.find(d.remove); f.list.splice(f.i, 1); }); Playtest.edited(); return; }
     const acts = {
+      value: () => { Playtest.change(() => Playtest.rules.values.push({ id: C.uid(), name: `Value ${Playtest.rules.values.length + 1}`, start: 0 })); Playtest.edited(); },
       play: () => { Playtest.seed = Math.floor(C.random() * 1e9); Playtest.start(); Playtest.mode = 'watch'; Playtest.draw(); Playtest.resume(); Playtest.controls(); },
       pause: () => { if (Playtest.timer) Playtest.pause(); else Playtest.resume(); Playtest.controls(); },
       step: () => { Playtest.pause(); Playtest.step(); },
@@ -168,7 +238,9 @@ const Playtest = App.views.test = {
     $('#ptbody').innerHTML = `<section class="watch"><div class="controls"><button data-pt="pause">Pause</button><button data-pt="step">Step</button><button data-pt="again">Start over</button><label class="inline">Speed<select data-speed>${[[1400, 'slow'], [600, 'normal'], [150, 'fast'], [20, 'very fast']].map(([v, n]) => `<option value="${v}" ${v === Playtest.speed ? 'selected' : ''}>${n}</option>`).join('')}</select></label><span class="turn">${state.turns ? `Turn ${state.turns}` : 'Before the first turn'}</span></div>
         ${Playtest.banner()}
         <div class="felt ptfelt"><div class="piles">${decks}</div>
-        <div class="seats">${state.players.map((p, i) => `<div class="seat ${i === state.seat && state.turns && !Playtest.result ? 'on' : ''}"><h3>${esc(p.name)}</h3><p class="vals">${values.map((v) => `<span>${esc(v.name)} <b>${p.values[v.id]}</b></span>`).join('')}</p><div class="cards">${p.hand.slice(-10).map((c) => card(c, 44)).join('')}${p.hand.length ? `<small>${p.hand.length} in hand</small>` : ''}</div></div>`).join('')}</div></div></section>
+        <div class="ptdice">${state.dice.map((x) => `<span>${R.die(App.game, Table.die(x.d), x.f)}</span>`).join('')}</div>
+        <p class="vals everyone">${values.filter((v) => v.shared).map((v) => `<span>${esc(v.name)} <b>${state.shared[v.id]}</b></span>`).join('')}</p>
+        <div class="seats">${state.players.map((p, i) => `<div class="seat ${i === state.seat && state.turns && !Playtest.result ? 'on' : ''}"><h3>${esc(p.name)}</h3><p class="vals">${values.filter((v) => !v.shared).map((v) => `<span>${esc(v.name)} <b>${p.values[v.id]}</b></span>`).join('')}</p><div class="cards">${p.hand.slice(-10).map((c) => card(c, 44)).join('')}${p.hand.length ? `<small>${p.hand.length} in hand</small>` : ''}</div></div>`).join('')}</div></div></section>
       <aside class="right"><h2>What happened</h2><ol id="ptlog">${Playtest.events.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="hint">Press Play, or go one step at a time.</li>'}</ol></aside>`;
     Playtest.controls();
   },
