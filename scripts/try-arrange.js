@@ -133,12 +133,13 @@ async function main() {
     const lock = () => centre(`document.querySelector('#layers button[aria-label$="ock Big icon"]')`);
     await click(await lock()); await press('Escape', 27);
     see('the padlock closes', await get("Design.p.front.layers.find((l) => l.name === 'Big icon').lock") === true, await layers());
+    await press('z', 90, 2);
+    see('one undo takes the lock off again', !(await get("Design.p.front.layers.find((l) => l.name === 'Big icon').lock")));
+    await click(await lock()); await press('Escape', 27);
     await shot('6-locked');
     const held = await layers(), on = await at(start['Big icon'].x + 9, start['Big icon'].y + 9);
     await drag(on, [on[0] + 30, on[1] + 30]);
     see('a locked layer does not move on the card', JSON.stringify((await layers())['Big icon']) === JSON.stringify(held['Big icon']), (await layers())['Big icon']);
-    await press('z', 90, 2);
-    see('one undo takes the lock off again', !(await get("Design.p.front.layers.find((l) => l.name === 'Big icon').lock")));
     ws.close();
   } finally {
     child.kill();
