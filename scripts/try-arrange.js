@@ -78,6 +78,26 @@ async function main() {
     see('a plain click on one of several picks that one', await picked() === 'Name', await picked());
     await click(await at(-6, 20));
     see('a click beside the card clears the selection', await picked() === '', await picked());
+
+    // Lining up and equal gaps.
+    const button = (text) => centre(`[...document.querySelectorAll('#props button')].find((b) => b.textContent === '${text}')`);
+    await click(await row('Name')); await click(await row('Rules'), true);
+    see('with two selected, spacing is greyed out', await get(`[...document.querySelectorAll('#props [data-space]')].every((b) => b.disabled)`));
+    await click(await row('Big icon'), true);
+    const before = await layers(), three = ['Name', 'Rules', 'Big icon'];
+    await click(await button('Left'));
+    now = await layers();
+    const left = Math.min(...three.map((k) => before[k].x));
+    see('Left lines up the left edges', three.every((k) => now[k].x === left), three.map((k) => now[k].x));
+    await click(await button('Space down'));
+    now = await layers();
+    const [a, b, c] = three.map((k) => now[k]).sort((p, q) => p.y - q.y);
+    see('Space down makes the gaps equal', Math.abs((b.y - a.y - a.h) - (c.y - b.y - b.h)) < 0.02, [a, b, c]);
+    await shot('3-aligned');
+    await press('z', 90, 2);
+    see('one undo takes back the spacing alone', (await layers()).Name.x === left, await layers());
+    await press('z', 90, 2);
+    see('a second undo takes back the lining up', JSON.stringify(await layers()) === JSON.stringify(before), await layers());
     ws.close();
   } finally {
     child.kill();

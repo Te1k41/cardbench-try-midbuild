@@ -85,3 +85,17 @@ test('arranging: the space a turned layer takes, and which layers a box holds', 
   assert.ok(!C.within(box, { x: -3, y: -3, w: 70, h: 95, rot: 0 }), 'a background that sticks out is not picked');
   assert.deepEqual(C.union([{ x: 1, y: 2, w: 3, h: 4 }, { x: 10, y: 0, w: 5, h: 5 }]), { x: 1, y: 0, w: 14, h: 6 });
 });
+
+test('arranging: lining up and equal gaps', () => {
+  const a = { x: 10, y: 0, w: 10, h: 4 }, b = { x: 4, y: 20, w: 20, h: 6 }, c = { x: 30, y: 8, w: 4, h: 2 }, all = [a, b, c];
+  const moved = (how) => C.align(all, how).map(([dx, dy], i) => [all[i].x + dx, all[i].y + dy]);
+  assert.deepEqual(moved('left'), [[4, 0], [4, 20], [4, 8]]);
+  assert.deepEqual(moved('right'), [[24, 0], [14, 20], [30, 8]]);
+  assert.deepEqual(moved('bottom'), [[10, 22], [4, 20], [30, 24]]);
+  assert.deepEqual(moved('centre'), [[14, 0], [9, 20], [17, 8]]);
+  assert.deepEqual(moved('middle'), [[10, 11], [4, 10], [30, 12]]);
+  const down = C.space(all, 'y').map(([, dy], i) => all[i].y + dy);
+  assert.deepEqual(down, [0, 20, 11]);
+  near(down[2] - (down[0] + a.h), down[1] - (down[2] + c.h));
+  assert.deepEqual(C.space([a, b], 'x'), [[0, 0], [0, 0]], 'two have nothing to even out');
+});

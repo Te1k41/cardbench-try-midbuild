@@ -203,5 +203,23 @@
     return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
   };
 
+  // How far each box has to move, as [dx, dy].
+  C.align = (boxes, how) => {
+    const u = C.union(boxes);
+    return boxes.map((b) => ({
+      left: [u.x - b.x, 0], centre: [u.x + u.w / 2 - b.x - b.w / 2, 0], right: [u.x + u.w - b.x - b.w, 0],
+      top: [0, u.y - b.y], middle: [0, u.y + u.h / 2 - b.y - b.h / 2], bottom: [0, u.y + u.h - b.y - b.h],
+    })[how]);
+  };
+  // The same gap between neighbours; the two ends of the group stay where they are.
+  C.space = (boxes, axis) => {
+    const out = boxes.map(() => [0, 0]), size = axis === 'x' ? 'w' : 'h';
+    if (boxes.length < 3) return out;
+    const u = C.union(boxes), gap = (u[size] - boxes.reduce((n, b) => n + b[size], 0)) / (boxes.length - 1);
+    let at = u[axis];
+    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i]) => { out[i][axis === 'x' ? 0 : 1] = at - b[axis]; at += b[size] + gap; });
+    return out;
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);

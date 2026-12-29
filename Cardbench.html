@@ -292,6 +292,24 @@ dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shad
     return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
   };
 
+  // How far each box has to move, as [dx, dy].
+  C.align = (boxes, how) => {
+    const u = C.union(boxes);
+    return boxes.map((b) => ({
+      left: [u.x - b.x, 0], centre: [u.x + u.w / 2 - b.x - b.w / 2, 0], right: [u.x + u.w - b.x - b.w, 0],
+      top: [0, u.y - b.y], middle: [0, u.y + u.h / 2 - b.y - b.h / 2], bottom: [0, u.y + u.h - b.y - b.h],
+    })[how]);
+  };
+  // The same gap between neighbours; the two ends of the group stay where they are.
+  C.space = (boxes, axis) => {
+    const out = boxes.map(() => [0, 0]), size = axis === 'x' ? 'w' : 'h';
+    if (boxes.length < 3) return out;
+    const u = C.union(boxes), gap = (u[size] - boxes.reduce((n, b) => n + b[size], 0)) / (boxes.length - 1);
+    let at = u[axis];
+    boxes.map((b, i) => [b, i]).sort(([a], [b]) => a[axis] + a[size] / 2 - b[axis] - b[size] / 2).forEach(([b, i]) => { out[i][axis === 'x' ? 0 : 1] = at - b[axis]; at += b[size] + gap; });
+    return out;
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);
 </script>
@@ -1035,7 +1053,10 @@ const Design = App.views.design = {
     const list = `<datalist id="colcols">${p.cols.map((c) => `<option value="{${esc(c)}}">`).join('')}</datalist>`;
     const count = Design.picked().length;
     if (count > 1) {
-      box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p><div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+      box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p>
+        <h3>Line up</h3><div class="row">${[['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([v, n]) => `<button data-align="${v}">${n}</button>`).join('')}</div>
+        <h3>Space evenly</h3><div class="row">${[['x', 'Space across'], ['y', 'Space down']].map(([v, n]) => `<button data-space="${v}" ${Design.picked().filter((a) => !a.lock).length < 3 ? 'disabled title="Select three or more"' : ''}>${n}</button>`).join('')}</div>
+        <div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
       return;
     }
     if (!l) {
@@ -1238,6 +1259,13 @@ const Design = App.views.design = {
       const n = Make.layer(d.add), k = Math.min(1, p.w / 63.5);
       n.w = +(n.w * k).toFixed(1); n.h = +(n.h * k).toFixed(1); n.x = +((p.w - n.w) / 2).toFixed(1); n.y = +((p.h - n.h) / 2).toFixed(1);
       Design.change(() => p[Design.side].layers.push(n)); Design.lid = n.id; all(); return;
+    }
+    if (d.align || d.space) {
+      // Locked layers stay where they are; lining up still reaches to them.
+      const sel = Design.picked(), free = sel.filter((a) => !a.lock);
+      const by = d.align ? C.align(sel.map(C.bounds), d.align).filter((_, i) => !sel[i].lock) : C.space(free.map(C.bounds), d.space);
+      if (by.some(([dx, dy]) => Math.abs(dx) > 0.005 || Math.abs(dy) > 0.005)) Design.change(() => free.forEach((a, i) => { a.x = +(a.x + by[i][0]).toFixed(2); a.y = +(a.y + by[i][1]).toFixed(2); }));
+      Design.draw(); return;
     }
     if (d.act) {
       const a = p[Design.side].layers, i = a.findIndex((x) => x.id === d.id);

@@ -171,7 +171,10 @@ const Design = App.views.design = {
     const list = `<datalist id="colcols">${p.cols.map((c) => `<option value="{${esc(c)}}">`).join('')}</datalist>`;
     const count = Design.picked().length;
     if (count > 1) {
-      box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p><div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+      box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p>
+        <h3>Line up</h3><div class="row">${[['left', 'Left'], ['centre', 'Centre'], ['right', 'Right'], ['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']].map(([v, n]) => `<button data-align="${v}">${n}</button>`).join('')}</div>
+        <h3>Space evenly</h3><div class="row">${[['x', 'Space across'], ['y', 'Space down']].map(([v, n]) => `<button data-space="${v}" ${Design.picked().filter((a) => !a.lock).length < 3 ? 'disabled title="Select three or more"' : ''}>${n}</button>`).join('')}</div>
+        <div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
       return;
     }
     if (!l) {
@@ -374,6 +377,13 @@ const Design = App.views.design = {
       const n = Make.layer(d.add), k = Math.min(1, p.w / 63.5);
       n.w = +(n.w * k).toFixed(1); n.h = +(n.h * k).toFixed(1); n.x = +((p.w - n.w) / 2).toFixed(1); n.y = +((p.h - n.h) / 2).toFixed(1);
       Design.change(() => p[Design.side].layers.push(n)); Design.lid = n.id; all(); return;
+    }
+    if (d.align || d.space) {
+      // Locked layers stay where they are; lining up still reaches to them.
+      const sel = Design.picked(), free = sel.filter((a) => !a.lock);
+      const by = d.align ? C.align(sel.map(C.bounds), d.align).filter((_, i) => !sel[i].lock) : C.space(free.map(C.bounds), d.space);
+      if (by.some(([dx, dy]) => Math.abs(dx) > 0.005 || Math.abs(dy) > 0.005)) Design.change(() => free.forEach((a, i) => { a.x = +(a.x + by[i][0]).toFixed(2); a.y = +(a.y + by[i][1]).toFixed(2); }));
+      Design.draw(); return;
     }
     if (d.act) {
       const a = p[Design.side].layers, i = a.findIndex((x) => x.id === d.id);
