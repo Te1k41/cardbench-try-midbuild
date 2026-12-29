@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Cardbench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='4' fill='%23d6246e'/%3E%3Ccircle cx='7' cy='7' r='2' fill='%23fff'/%3E%3Ccircle cx='12' cy='12' r='2' fill='%23fff'/%3E%3Ccircle cx='17' cy='17' r='2' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#16213d;--soft:#55617f;--line:#d3d9e6;--bg:#eaedf4;--panel:#fff;--main:#c81a62;--mainh:#a81250;--cyan:#0080ad;--sel:#e2f3fa;--mat:#2f5d73;--felt:#24365e;--bad:#a51d1d;font:14px/1.45 "Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg)}
+h1,h2,h3,p{margin:0}h2{font-size:14px;font-weight:700}h3{font-size:13px;margin-top:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.main{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}.main:hover:not(:disabled){background:var(--mainh);border-color:var(--mainh)}
+.danger{color:var(--bad)}.wide{width:100%}button.main.wide{padding:10px}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;width:100%;min-width:0}
+input[type=checkbox]{width:auto;margin:0}input[type=color]{padding:2px;height:32px}textarea{resize:vertical;line-height:1.4}
+label{display:block;color:var(--soft);font-size:12.5px}label>input,label>select,label>textarea,label>.color{margin-top:3px;color:var(--ink);font-size:14px}
+.row,.chips,.checks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.checks{gap:14px}.checks label{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px}.checks.col{flex-direction:column;align-items:flex-start;gap:7px}
+.chips button{padding:2px 8px;font-size:12.5px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}.four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.color{display:flex;gap:4px}.color input[type=color]{width:38px;flex:none}.hint{color:var(--soft);font-size:12.5px}.sp{flex:1}.ico{vertical-align:-3px}
+.inline{display:flex;align-items:center;gap:6px;white-space:nowrap}.inline input{margin:0;width:auto}.inline input[type=color]{width:36px}
+.seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+kbd{font:11px/1 ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:3px;padding:1px 4px;opacity:.6;margin-left:3px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:50;box-shadow:0 6px 24px #0004;max-width:90vw}
+.face,.die-svg{display:block;width:100%;height:100%}
+
+.home{max-width:1080px;margin:0 auto;padding:56px 24px}.home>header{display:grid;gap:16px;margin-bottom:40px}.brand{display:flex;gap:14px;align-items:center}.home h1{font-size:40px;letter-spacing:-.02em;line-height:1.1}.home header p{font-size:17px;max-width:56ch;color:var(--soft)}
+.home header button{padding:10px 16px;font-size:15px}.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
+.games article{background:var(--panel);border-radius:10px;overflow:hidden;border:1px solid var(--line)}.games article>div{padding:14px;display:grid;gap:8px}.games h2{font-size:17px}.games p{color:var(--soft);font-size:13px}
+.cover{display:flex;justify-content:center;align-items:flex-end;width:100%;height:170px;border:0;border-radius:0;background:var(--mat);padding:0;overflow:hidden}.cover .face{width:96px;height:135px;margin:0 -14px -18px;transform-origin:50% 100%;filter:drop-shadow(0 2px 5px #0005)}.cover .face:nth-child(1){transform:rotate(-9deg)}.cover .face:nth-child(2){transform:translateY(-8px)}.cover .face:nth-child(3){transform:rotate(9deg)}
+
+.in-game{overflow:hidden}.in-game #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;gap:8px;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:0 12px;min-height:50px}.top>button{padding:5px 9px}#home{border:0;padding:4px}#gname{width:170px;border-color:transparent;font-weight:700}#gname:hover{border-color:var(--line)}
+nav{display:flex;align-self:stretch;margin:0 auto 0 4px}nav button{border:0;border-radius:0;background:none;padding:0 13px;border-bottom:3px solid transparent;border-top:3px solid transparent}nav button:hover:not(:disabled){border-color:transparent;background:#f4f6fa}nav button[aria-current],nav button[aria-current]:hover:not(:disabled){border-bottom-color:var(--main);font-weight:700}
+#status{color:var(--soft);font-size:12.5px;text-align:right}#status.bad{color:var(--bad);font-weight:600}
+#view{min-height:0;min-width:0}.empty{display:grid;place-content:center;justify-items:center;gap:12px;height:100%}
+.left,.right{background:var(--panel);overflow:auto;padding:14px;display:flex;flex-direction:column;gap:11px}.left{border-right:1px solid var(--line)}.right{border-left:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:center}.head button{padding:2px 10px}
+
+.v-design{display:grid;grid-template-columns:236px minmax(0,1fr) 272px}.v-design .left section{display:grid;gap:8px;align-content:start}.addbar{display:flex;flex-wrap:wrap;gap:4px}.addbar button{padding:3px 8px;font-size:12.5px}
+.list{list-style:none;margin:0 -6px;padding:0}.list li{display:flex;border-radius:6px}.list li.hint{padding:6px}.list li.on{background:var(--sel)}.list li:hover:not(.on):not(.hint){background:#f4f6fa}.list button{border:0;background:none;padding:5px 4px;color:var(--soft)}.list button:first-child{flex:1;min-width:0;display:flex;gap:7px;align-items:center;text-align:left;color:var(--ink);padding-left:7px}.list button:first-child span{overflow:hidden;text-overflow:ellipsis}.list small{margin-left:auto;color:var(--soft)}.list .off span{opacity:.45}.list li:not(:hover):not(.on):not(:focus-within) button:not(:first-child):not([aria-pressed=true]){opacity:0}.list button[aria-pressed=true]{color:var(--main)}
+.mid{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-template-rows:minmax(200px,1fr) minmax(150px,38%);min-height:0}.bench{display:grid;grid-template-rows:auto minmax(0,1fr);position:relative;min-height:0}.benchbar,.sheetbar,.bar{display:flex;gap:6px;align-items:center;padding:7px 12px;background:#fff;border-bottom:1px solid var(--line)}#which{min-width:62px;text-align:center;font-variant-numeric:tabular-nums}
+.mat{background-color:var(--mat);background-image:linear-gradient(#ffffff17 1px,transparent 1px),linear-gradient(90deg,#ffffff17 1px,transparent 1px);background-size:var(--mm) var(--mm);background-position:center;overflow:auto;display:grid;place-items:center;padding:20px;touch-action:none}
+#card{position:relative;flex:none}#card>.face{filter:drop-shadow(0 3px 9px #0006)}.over{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.over *{vector-effect:non-scaling-stroke}.safe{fill:none;stroke:#0080ad66;stroke-dasharray:4 3;pointer-events:none}.sel{fill:none;stroke:#00a5dd;stroke-width:1.5}.guide{stroke:#ff2e88;fill:none}.hdl{fill:#fff;stroke:#0080ad;stroke-width:1.5;cursor:pointer}
+#warn{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff4d6;color:#5c4100;border-radius:6px;padding:4px 10px;font-size:13px;max-width:90%}#warn:empty{display:none}
+.sheet{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);background:#fff;border-top:1px solid var(--line);min-height:0}.sheetbar .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheetbar button{padding:3px 9px;font-size:13px}.grid{overflow:auto}.grid>.hint{padding:14px}
+.grid table{border-collapse:separate;border-spacing:0}.grid th{position:sticky;top:0;background:#f4f6fa;z-index:1;text-align:left}.grid th,.grid td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;vertical-align:top;position:relative}.grid td{height:30px}
+.grid input:not([type=color]),.grid textarea{border:0;border-radius:0;background:none;padding:5px 7px;height:30px;min-width:120px;resize:none;display:block;field-sizing:content;max-width:380px}.grid td>.pickcell{display:flex}.grid textarea{height:auto!important;min-height:30px;max-height:94px}.grid th input{font-weight:700;font-size:13px;padding-right:24px!important}.grid th button{position:absolute;right:2px;top:4px;border:0;background:none;padding:1px 6px;color:var(--soft)}.grid .n input{min-width:58px;width:58px;text-align:center}.grid th.n{padding:5px 7px;font-size:13px}.grid tr.on td{background:var(--sel)}.grid .tools button{border:0;background:none;padding:4px 6px;color:var(--soft)}.grid .tools{white-space:nowrap}.cellpick{flex:none;width:30px!important;height:29px!important;padding:3px!important;border:0!important;background:none;color:var(--soft)}.cellpick img{width:24px;height:22px;object-fit:cover;border-radius:3px}
+
+.v-dice{display:grid;grid-template-columns:minmax(420px,1fr) minmax(420px,1fr);gap:16px;padding:16px;overflow:auto;align-items:start}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px}.panel h2{font-size:16px}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}.dlist button{display:flex;gap:10px;align-items:center;text-align:left;white-space:normal}.dlist button.on{border-color:var(--cyan);background:var(--sel)}.dlist .die-svg{width:42px;height:42px;flex:none}.dlist small{display:block;color:var(--soft)}
+#die{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}.faces>div{display:grid;grid-template-columns:1fr 26px;gap:4px;justify-items:center}.faces .die-svg{grid-column:1/-1;width:64px;height:64px}.faces input{padding:3px 5px;text-align:center}.faces button{padding:0;width:26px;color:var(--soft)}
+#odds,#draw{display:grid;gap:12px}#odds{border-bottom:1px solid var(--line);padding-bottom:16px}.pool{display:flex;flex-wrap:wrap;gap:14px}.pool>div{display:flex;gap:6px;align-items:center}.pool .die-svg{width:34px;height:34px}.pool button{padding:1px 8px}.pool b{min-width:16px;text-align:center}
+.big{font-size:16px}.big b{font-size:20px}.chart{width:100%;max-width:620px}.chart text{font-size:12px;fill:var(--soft)}.chart .gt{font-size:11px}.chart .gl{stroke:#e6e9f1}.chart .ax{stroke:#9aa4bd}.chart .bar{fill:#a9b4cc}.chart .hit .bar{fill:var(--cyan)}.chart g{cursor:pointer}.chart g:hover .bar{opacity:.75}
+.plain{border-collapse:collapse;margin-top:8px}.plain td,.plain th{padding:3px 16px 3px 0;text-align:left;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.sentence{line-height:2.4}.sentence select,.sentence input{width:auto;max-width:210px}.sentence input{width:64px}
+
+.v-sketch{display:grid;grid-template-rows:auto minmax(0,1fr)}.swatches{display:flex;gap:3px}.swatches button{width:24px;height:24px;padding:0}.pad{overflow:auto}.paper{position:relative;background:#fbfcfe radial-gradient(#c9d0e0 1px,transparent 1.3px) 0 0/22px 22px}.paper svg{position:absolute;inset:0}.t-pen .paper,.t-note .paper,.t-arrow .paper{cursor:crosshair;touch-action:none}.t-erase .paper{cursor:cell;touch-action:none}
+.ink{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.link{stroke:#46537a;stroke-width:2;fill:none}.t-erase .ink,.t-erase .link{stroke-width:9;stroke-opacity:.55}.t-erase .note,.t-pen .note{pointer-events:none}
+.note{position:absolute;border-radius:3px;box-shadow:0 2px 6px #16213d33;display:grid;grid-template-rows:16px 1fr}.note.on{outline:2px solid var(--cyan)}.note.from{outline:3px dashed var(--main)}.note .grip{cursor:move;background:#0000000d;touch-action:none}.note textarea{border:0;background:none;resize:none;padding:6px 10px;height:100%;border-radius:0}.note textarea::first-line{font-weight:700}.note .size{position:absolute;right:0;bottom:0;width:16px;height:16px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#0003 50%);touch-action:none}.t-arrow .note *{pointer-events:none}
+
+.v-table{display:grid;grid-template-columns:minmax(0,1fr) 272px;grid-template-rows:minmax(0,1fr) 172px}.felt{position:relative;overflow:hidden;background:var(--felt) radial-gradient(#ffffff0b 1px,transparent 1.5px) 0 0/9px 9px;touch-action:none;user-select:none;cursor:grab}#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.it{position:absolute;left:0;top:0;cursor:pointer}.pc{overflow:hidden;box-shadow:0 .5px 1.5px #0007}.pc.circle{border-radius:50%}.pc.hex{overflow:visible;box-shadow:none;filter:drop-shadow(0 .5px 1px #0007)}.it.stack>.pc{box-shadow:0 0 0 .15px #0006,var(--d) var(--d) 0 #dfe3ec,calc(var(--d) + .4px) calc(var(--d) + .6px) 2px #0008}.it.stack>.pc.hex{box-shadow:none}.it.on>.pc,.it.on>.ct{outline:1.2px solid #ffd34d;outline-offset:.8px}.it.on .die-svg{filter:drop-shadow(0 0 1.5px #ffd34d) drop-shadow(0 0 1px #ffd34d)}.it.drag{z-index:5;opacity:.93}
+.it .grip{position:absolute;right:-3px;top:-3px;min-width:10px;height:10px;border-radius:5px;background:#ffd34d;color:#16213d;font-size:6.5px;font-weight:700;line-height:10px;text-align:center;padding:0 2.5px;cursor:move}
+.dc{width:100%;height:100%;filter:drop-shadow(0 .6px 1px #0007)}.dc.hold{filter:none;opacity:.85}.dc.hold::after{content:"held";position:absolute;left:0;right:0;bottom:-7px;text-align:center;font-size:5.5px;color:#ffd34d;font-weight:700}
+.ct{width:100%;height:100%;background:#fff;border-radius:3px;font-size:5.5px;text-align:center;display:grid;grid-template-rows:9px 1fr;line-height:9px;box-shadow:0 .5px 1.5px #0007;overflow:hidden}.ct span{background:#e9b44c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}.ct div{display:flex;align-items:center;justify-content:space-between;padding:0 2px}.ct b{font-size:9px}.ct button{padding:0;width:9px;height:9px;line-height:7px;border-width:.4px;border-radius:2px;font-size:7px}
+.felt .tools{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;cursor:default;pointer-events:none}.felt .tools>*{pointer-events:auto}.felt .tools b,.felt .tools .hint,.felt .tools label{color:#fff;margin-right:6px}.felt .tools input{color:var(--ink)}.felt .tools .hint{opacity:.8}.zoom{position:absolute;right:10px;bottom:10px;display:flex;gap:4px}
+.play{grid-row:1/3;grid-column:2}#result{font-size:18px;font-weight:700;min-height:26px;text-align:center}#log{margin:0;padding:0;list-style:none;flex:1;overflow:auto;min-height:80px;font-size:13px}#log li{padding:4px 0;border-bottom:1px solid #eef0f6}
+.hand{background:#fff;border-top:1px solid var(--line);display:grid;grid-template-rows:auto 1fr;min-height:0;min-width:0}.hand.drop{background:#fff4c9}.seats{display:flex;gap:5px;padding:6px 10px;align-items:center}.seats button{padding:3px 9px}.seats input{width:auto;padding:3px 7px}.fan{display:flex;gap:8px;padding:2px 12px 8px;overflow-x:auto;overflow-y:hidden;align-items:center}.hc{flex:none;cursor:grab;touch-action:none;user-select:none;transition:transform .12s}.hc:hover{transform:translateY(-4px)}.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none}
+
+.v-print{display:grid;grid-template-columns:272px minmax(0,1fr)}.preview{overflow:auto;padding:16px}.pages{display:flex;flex-wrap:wrap;gap:18px;zoom:.5}.sheetwrap>p{font-size:26px;margin-bottom:6px;color:var(--soft)}.pages>.hint{font-size:28px}.page{background:#fff;box-shadow:0 2px 12px #16213d2e;overflow:hidden}.page>svg{display:block}
+#checks{border-radius:8px;padding:10px 14px;margin-bottom:16px;background:#e3f3e7}#checks.bad{background:#fff4d6}#checks ul{margin:6px 0 0;padding:0;list-style:none}#checks li button{border:0;background:none;padding:2px 0;text-decoration:underline;white-space:normal;text-align:left}
+
+dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shadow:0 20px 70px #0006;color:var(--ink)}dialog.wide{width:900px}dialog::backdrop{background:#16213d80}dialog form{padding:20px;display:grid;gap:14px}dialog h2{font-size:18px}.dbody{display:grid;gap:12px;max-height:64vh;overflow:auto;padding:2px}dialog footer{display:flex;justify-content:flex-end;gap:8px}
+.icons,.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.icons button{display:grid;justify-items:center;gap:4px;padding:10px 2px;font-size:12px}.pics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.pic{position:relative}.pic button:first-child{width:100%;display:grid;gap:4px;padding:6px}.pic img{width:100%;height:100px;object-fit:contain}.pic span{overflow:hidden;text-overflow:ellipsis;font-size:12px}.pic .x{position:absolute;right:4px;top:4px;padding:0 7px}.search{display:flex;flex-wrap:wrap;gap:10px}.search button{padding:4px}
+@media(max-width:1250px){#status{display:none}#status.bad{display:block}.top #gname{width:120px}nav button{padding:0 9px}.sheetbar .hint,.v-sketch .bar .hint{display:none}}
+@media(max-width:1000px){.v-design{grid-template-columns:180px minmax(0,1fr) 230px}.v-dice{grid-template-columns:1fr}.top{overflow-x:auto}}
+@page{size:A4;margin:0}
+@media print{html,body,.in-game{height:auto;overflow:visible;background:#fff}.in-game #app{display:block}.top,.left,#checks,.sheetwrap>p,.toast,dialog{display:none!important}#view,.preview{display:block!important;padding:0;overflow:visible}.pages{display:block;zoom:1}.page{box-shadow:none;break-after:page;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.sheetwrap:last-child .page{break-after:auto}body:not(:has(.v-print)) #view{display:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// Pure helpers: no page, no storage. Tested by test/core.test.js.
+(function (root) {
+  const C = {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  C.uid = () => Math.random().toString(36).slice(2, 10);
+  C.clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  C.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // "{Cost} coins" + a row -> "3 coins". An unknown column stays visible, so a typo is easy to see.
+  C.fill = (tpl, row) => String(tpl ?? '').replace(/\{([^{}]+)\}/g, (m, k) => (row && own(row.v, k.trim()) ? row.v[k.trim()] : m));
+  C.columnsIn = (tpl) => [...String(tpl ?? '').matchAll(/\{([^{}]+)\}/g)].map((m) => m[1].trim());
+  C.renameColumn = (tpl, a, b) => (typeof tpl === 'string' ? tpl.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() === a ? `{${b}}` : m)) : tpl);
+
+  C.parseTable = (text) => {
+    text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const first = text.split('\n')[0];
+    const sep = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+    const rows = [[]];
+    let cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { rows.at(-1).push(cell); cell = ''; } else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]); } else cell += c;
+    }
+    rows.at(-1).push(cell);
+    while (rows.length && rows.at(-1).every((x) => x === '')) rows.pop();
+    return rows;
+  };
+  C.toCSV = (rows) => rows.map((r) => r.map((x) => (/[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x)).join(',')).join('\r\n');
+
+  // First line = headings. A heading called Copies/Count/Qty sets how many of the card are in the deck.
+  C.tableToRows = (table) => {
+    const isCount = (h) => /^(copies|count|qty|quantity)$/i.test(h);
+    const seen = new Set();
+    const heads = (table[0] || []).map((h, i) => {
+      let n = h.replace(/[{}]/g, '').trim() || `Column ${i + 1}`;
+      while (seen.has(n)) n += ' 2';
+      seen.add(n);
+      return n;
+    });
+    return {
+      cols: heads.filter((h) => !isCount(h)),
+      rows: table.slice(1).filter((r) => r.some((x) => x !== '')).map((r) => {
+        const row = { id: C.uid(), n: 1, v: {} };
+        heads.forEach((h, i) => {
+          if (isCount(h)) row.n = C.copies(r[i]); else row.v[h] = r[i] ?? '';
+        });
+        return row;
+      }),
+    };
+  };
+  C.copies = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) ? C.clamp(n, 0, 200) : 1; };
+
+  C.random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  C.shuffle = (a, rnd = C.random) => {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
+  // "2[sword]" is two swords, "[sword][coin]" one of each, "5" the number five.
+  C.readFace = (text) => {
+    const sym = {};
+    const rest = String(text ?? '').replace(/(\d*)\s*\[([a-z0-9-]+)\]/gi, (m, n, s) => { s = s.toLowerCase(); sym[s] = (sym[s] || 0) + (n ? +n : 1); return ' '; }).trim();
+    return { num: /^[+-]?\d+$/.test(rest) ? +rest : 0, sym };
+  };
+  C.faceValue = (text, what) => { const f = C.readFace(text); return what === 'sum' ? f.num : (f.sym[what] || 0); };
+
+  // dice: arrays of face values. keep: how many of the highest count (0 = all).
+  C.odds = (dice, keep = 0, rnd = Math.random) => {
+    const dist = new Map();
+    const add = (m, k, p) => m.set(k, (m.get(k) || 0) + p);
+    let exact = true;
+    if (!dice.length) return { exact, dist: [] };
+    if (!keep || keep >= dice.length) {
+      let cur = new Map([[0, 1]]);
+      for (const d of dice) {
+        const next = new Map();
+        for (const [t, p] of cur) for (const f of d) add(next, t + f, p / d.length);
+        cur = next;
+      }
+      cur.forEach((p, k) => dist.set(k, p));
+    } else {
+      const best = (r) => r.slice().sort((a, b) => b - a).slice(0, keep).reduce((a, b) => a + b, 0);
+      const total = dice.reduce((a, d) => a * d.length, 1);
+      if (total <= 300000) {
+        for (let i = 0; i < total; i++) {
+          let x = i;
+          add(dist, best(dice.map((d) => { const f = d[x % d.length]; x = Math.floor(x / d.length); return f; })), 1 / total);
+        }
+      } else {
+        exact = false;
+        for (let i = 0; i < 200000; i++) add(dist, best(dice.map((d) => d[Math.floor(rnd() * d.length)])), 1 / 200000);
+      }
+    }
+    return { exact, dist: [...dist].sort((a, b) => a[0] - b[0]) };
+  };
+
+  // Chance of at least k hits when drawing n from a deck of N that holds K hits.
+  C.drawOdds = (N, K, n, k) => {
+    n = Math.min(n, N);
+    if (k <= 0) return 1;
+    const lf = [0];
+    for (let i = 1; i <= N; i++) lf[i] = lf[i - 1] + Math.log(i);
+    const ch = (a, b) => (b < 0 || b > a ? -Infinity : lf[a] - lf[b] - lf[a - b]);
+    let p = 0;
+    for (let i = k; i <= Math.min(K, n); i++) p += Math.exp(ch(K, i) + ch(N - K, n - i) - ch(N, n));
+    return Math.min(1, p);
+  };
+
+  // How pieces of w x h mm sit on a page. rot: turned a quarter to fit more. null: does not fit.
+  C.impose = (pageW, pageH, margin, w, h, bleed, gap) => {
+    const fit = (cw, ch) => {
+      const W = cw + 2 * bleed, H = ch + 2 * bleed;
+      const cols = Math.floor((pageW - 2 * margin + gap + 1e-6) / (W + gap));
+      const rows = Math.floor((pageH - 2 * margin + gap + 1e-6) / (H + gap));
+      return { cols, rows, per: Math.max(0, cols) * Math.max(0, rows), cw, ch, W, H, x0: (pageW - cols * W - (cols - 1) * gap) / 2, y0: (pageH - rows * H - (rows - 1) * gap) / 2 };
+    };
+    const a = fit(w, h), b = fit(h, w);
+    const best = b.per > a.per ? { ...b, rot: true } : { ...a, rot: false };
+    if (!best.per) return null;
+    best.at = (i, back) => {
+      let c = i % best.cols;
+      const r = Math.floor(i / best.cols);
+      if (back) c = best.cols - 1 - c; // sheet turned over on its long edge
+      return { x: best.x0 + c * (best.W + gap), y: best.y0 + r * (best.H + gap) };
+    };
+    return best;
+  };
+
+  // How piece i of a w x h face is put on sheet f: an SVG matrix [a, b, c, d, e, f]. Backs turn the other way.
+  C.place = (f, i, w, h, back) => {
+    const { x, y } = f.at(i, back);
+    if (!f.rot) return [1, 0, 0, 1, x, y];
+    return back ? [0, -1, 1, 0, x, y + w] : [0, 1, -1, 0, x + h, y];
+  };
+
+  // Lines to cut along, [x1, y1, x2, y2] in mm: one at every piece edge of a filled sheet f, in the margin only.
+  C.cutMarks = (f, pageW, pageH) => {
+    const out = [], right = pageW - f.x0, bottom = pageH - f.y0, len = Math.max(0, Math.min(4, f.x0 - 1, f.y0 - 1));
+    for (let c = 0; c <= f.cols; c++) { const x = f.x0 + c * f.W; out.push([x, f.y0 - 1 - len, x, f.y0 - 1], [x, bottom + 1, x, bottom + 1 + len]); }
+    for (let r = 0; r <= f.rows; r++) { const y = f.y0 + r * f.H; out.push([f.x0 - 1 - len, y, f.x0 - 1, y], [right + 1, y, right + 1 + len, y]); }
+    return out;
+  };
+
+  // A zip without compression: PNGs are compressed already.
+  C.zip = (files) => {
+    const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crc = (b) => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const parts = [], central = [];
+    let off = 0;
+    const head = (sig, len, fill) => { const b = new DataView(new ArrayBuffer(len)); b.setUint32(0, sig, true); fill(b); return new Uint8Array(b.buffer); };
+    for (const f of files) {
+      const name = new TextEncoder().encode(f.name), sum = crc(f.data), n = f.data.length, at = off;
+      const common = (b, o) => { b.setUint16(o, 20, true); b.setUint16(o + 2, 0x800, true); b.setUint16(o + 8, 0x21, true); b.setUint32(o + 10, sum, true); b.setUint32(o + 14, n, true); b.setUint32(o + 18, n, true); b.setUint16(o + 22, name.length, true); };
+      parts.push(head(0x04034b50, 30, (b) => common(b, 4)), name, f.data);
+      off += 30 + name.length + n;
+      central.push(head(0x02014b50, 46, (b) => { b.setUint16(4, 20, true); common(b, 6); b.setUint32(42, at, true); }), name);
+    }
+    const size = central.reduce((a, b) => a + b.length, 0);
+    const end = head(0x06054b50, 22, (b) => { b.setUint16(8, files.length, true); b.setUint16(10, files.length, true); b.setUint32(12, size, true); b.setUint32(16, off, true); });
+    const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+    let p = 0;
+    for (const a of all) { out.set(a, p); p += a.length; }
+    return out;
+  };
+
+  // Opens the zip that an .xlsx file is; gives a reader by file name.
+  C.unzip = async (buf) => {
+    const u = new Uint8Array(buf), d = new DataView(u.buffer, u.byteOffset, u.length);
+    let e = u.length - 22;
+    while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('not a zip');
+    const files = {};
+    let p = d.getUint32(e + 16, true);
+    for (let i = d.getUint16(e + 10, true); i > 0; i--) {
+      const nl = d.getUint16(p + 28, true), at = d.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+      const start = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true);
+      files[name] = { method: d.getUint16(p + 10, true), data: u.subarray(start, start + d.getUint32(p + 20, true)) };
+      p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+    }
+    return async (name) => {
+      const f = files[name];
+      if (!f) return null;
+      if (!f.method) return new TextDecoder().decode(f.data);
+      return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+  };
+
+  root.C = C;
+  if (typeof module !== 'undefined') module.exports = C;
+})(typeof window === 'undefined' ? globalThis : window);
+</script>
+<script>
+// Icons drawn for this app, on a 24 x 24 grid. "o" ones are filled with holes (evenodd).
+const ICONS = {
+  heart: 'M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.8A5 5 0 0 1 22 8c0 4-3 7.5-10 13z',
+  sword: 'M21 2l-1 6-9 9 1.8 1.8-1.6 1.6-3.2-3.2L4 21.2 2.8 20l4-4-3.2-3.2 1.6-1.6L7 13l9-9z',
+  shield: 'M12 2l9 3v7c0 5-3.5 8.3-9 10-5.5-1.7-9-5-9-10V5z',
+  star: 'M12 1.8l3 6.7 7.2.8-5.4 4.9 1.5 7.2L12 17.7l-6.3 3.7 1.5-7.2L1.8 9.3 9 8.5z',
+  coin: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3.2a6.8 6.8 0 1 1 0 13.6 6.8 6.8 0 0 1 0-13.6zM12 8l-4 4 4 4 4-4z',
+  bolt: 'M14 1L4 13.5h6.5L9 23l11-13.5h-7z',
+  flame: 'M12 1.5c1 4.5 7 7 7 13a7 7 0 0 1-14 0c0-3 1.5-5 3-6.5.3 2 1 3 2 3.5 0-4 .5-7 2-10zM12 20.5c2 0 3-1.3 3-3 0-1.8-1.5-2.8-3-4.5-1.5 1.7-3 2.7-3 4.5 0 1.7 1 3 3 3z',
+  drop: 'M12 1.5c4 5.5 7.5 9 7.5 13.3a7.5 7.5 0 0 1-15 0C4.5 10.5 8 7 12 1.5z',
+  leaf: 'M21 3C9 2 3 7 4 15l-2 5.5L4.2 21l1.6-3.6C14 19.5 20.5 14 21 3zM7 14.5C9 11 12 8.8 16 7.5c-3 2.3-5.5 5-7.5 8z',
+  skull: 'M12 2a9 9 0 0 0-9 9c0 3 1.5 5.2 4 6.5V21h10v-3.5c2.5-1.3 4-3.5 4-6.5a9 9 0 0 0-9-9zM8.3 9.5a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zm7.4 0a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4zM12 14l1.5 2.8h-3z',
+  crown: 'M2 6l5 4.5L12 3l5 7.5L22 6l-2 11H4zM4 18.8h16V21H4z',
+  moon: 'M15.5 2.5A10 10 0 1 0 21.5 16 8.5 8.5 0 0 1 15.5 2.5z',
+  sun: 'M12 6.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM11 1h2v3.5h-2zM11 19.5h2V23h-2zM1 11h3.5v2H1zM19.5 11H23v2h-3.5zM3.5 4.9l1.4-1.4 2.5 2.5L6 7.4zM16.6 18l1.4-1.4 2.5 2.5-1.4 1.4zM3.5 19.1L6 16.6 7.4 18l-2.5 2.5zM16.6 6l2.5-2.5 1.4 1.4L18 7.4z',
+  gem: 'M6.5 3h11L22 9 12 21.5 2 9zM5.5 8.5h13L16.5 5h-9z',
+  hourglass: 'M5 2h14v2.5h-1.5c0 4-1.5 6-4 7.5 2.5 1.5 4 3.5 4 7.5H19V22H5v-2.5h1.5c0-4 1.5-6 4-7.5-2.5-1.5-4-3.5-4-7.5H5z',
+  die: 'M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM7.5 5.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM12 10.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM16.5 14.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z',
+  card: 'M7 1.5h10a2 2 0 0 1 2 2v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-17a2 2 0 0 1 2-2zM12 7l-3.5 5 3.5 5 3.5-5z',
+  person: 'M12 2a3.8 3.8 0 0 1 3.3 5.7C19 8.5 22 10.5 22 12.2c0 1.3-1.2 1.8-4 1.8l3 8h-6.5L12 17.5 9.5 22H3l3-8c-2.8 0-4-.5-4-1.8 0-1.7 3-3.7 6.7-4.5A3.8 3.8 0 0 1 12 2z',
+  fish: 'M2 12c3-5 7.5-7 11.5-6.5 2.2.3 3.8 1.5 5.3 3.5L23 6v12l-4.2-3c-1.5 2-3.1 3.2-5.3 3.5C9.5 19 5 17 2 12zM7.5 9.7a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z',
+  anchor: 'M12 1.5a3 3 0 0 1 1.5 5.6V9H17v2.5h-3.5v7.3c2.5-.4 4.3-2 5-4.3L16.5 15l4.2-4.5L22.5 16l-1.7-.6C19.7 19.5 16.5 22 12 22s-7.7-2.5-8.8-6.6L1.5 16l1.8-5.5L7.5 15l-2-.5c.7 2.3 2.5 3.9 5 4.3v-7.3H7V9h3.5V7.1A3 3 0 0 1 12 1.5zm0 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
+  wave: 'M1 8c3-4 5.5-4 7.5-1.5S13 9 15.5 6.5 21 5 23 8v3c-2-3-4-3-6.5-.5S10.5 13 8.5 10.5 4 8 1 11zM1 16c3-4 5.5-4 7.5-1.5s4.5 2.5 7 0S21 13 23 16v3c-2-3-4-3-6.5-.5s-6 2.5-8 0S4 16 1 19z',
+  mountain: 'M9 4l5 8 2-3 7 11.5H1zM9 8l-2.5 4.2L9 11l2.5 1.2z',
+  tree: 'M12 1l6 7.5h-3l4.5 5.5h-4l4.5 5.5h-6.5V23h-3v-3.5H4L8.5 14h-4L9 8.5H6z',
+  house: 'M12 2l11 9.5h-3V22h-6v-7h-4v7H4V11.5H1z',
+  key: 'M7.5 7a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zm0 3.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 11h11v3h-2v3.5h-3V14h-6z',
+  flag: 'M4 1.5h2.5V3H21l-4 5 4 5H6.5v9.5H4z',
+  eye: 'M12 4.5c5 0 9 3 11 7.5-2 4.5-6 7.5-11 7.5S3 16.5 1 12c2-4.5 6-7.5 11-7.5zM12 7.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
+  book: 'M2 3.5c4-1 7-.5 9 1.3V21c-2-1.5-5-2-9-1zM22 3.5c-4-1-7-.5-9 1.3V21c2-1.5 5-2 9-1z',
+  potion: 'M8.5 1.5h7V4H14v5l6 10a2.3 2.3 0 0 1-2 3.5H6A2.3 2.3 0 0 1 4 19l6-10V4H8.5zM11 12l-2 3.5h6L13 12z',
+  gear: 'M10 1.5h4l.6 3 2 .9 2.6-1.7 2.8 2.8-1.7 2.6.9 2 3 .6v3.7l-3 .6-.9 2 1.7 2.6-2.8 2.8-2.6-1.7-2 .9-.6 3h-4l-.6-3-2-.9-2.6 1.7L2 20.6 3.7 18l-.9-2-2.8-.6v-3.7l2.8-.6.9-2L2 6.5l2.8-2.8 2.6 1.7 2-.9zM12 8.5a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z',
+  target: 'M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21zm0 3a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  up: 'M12 2l9 10h-5.5v10h-7V12H3z',
+  right: 'M22 12l-10 9v-5.5H2v-7h10V3z',
+  plus: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z',
+  cross: 'M5.5 2L12 8.5 18.5 2 22 5.5 15.5 12l6.5 6.5-3.5 3.5L12 15.5 5.5 22 2 18.5 8.5 12 2 5.5z',
+  reroll: 'M12 3a9 9 0 0 1 7.5 4L22 4.5V12h-7.5l2.7-2.7A6 6 0 1 0 18 14.5l3 .8A9.3 9.3 0 1 1 12 3z',
+  circle: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z',
+  hex: 'M6.5 2.5h11L23 12l-5.5 9.5h-11L1 12z',
+  diamond: 'M12 1l9 11-9 11-9-11z',
+};
+</script>
+<script>
+// Turns a card face or a die into SVG. The same drawing is used on screen, on the table, in print and in PNGs.
+const R = {};
+R.PT = 25.4 / 72;
+R.n = 0;
+R.FONTS = {
+  Sans: "'Segoe UI', 'Helvetica Neue', Arial, sans-serif",
+  Serif: "Georgia, 'Times New Roman', serif",
+  Condensed: "'Arial Narrow', 'Roboto Condensed', 'Liberation Sans Narrow', sans-serif",
+  Heavy: "Impact, 'Arial Black', sans-serif",
+  Typewriter: "'Courier New', monospace",
+  Handwritten: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive",
+};
+R.family = (game, name) => (game.fonts.some((f) => f.name === name) ? `'${name.replace(/['\\]/g, '')}', sans-serif` : R.FONTS[name] || R.FONTS.Sans);
+R.ctx = document.createElement('canvas').getContext('2d');
+R.color = (c, row, fallback) => { const x = C.fill(c, row).trim(); return x && CSS.supports('color', x) ? x : fallback; };
+
+// Finds a picture by name; "art/Goblin.png", "goblin" and "Goblin.PNG" all find goblin.png.
+R.asset = (game, name) => {
+  if (!name) return null;
+  if (Object.hasOwn(game.assets, name)) return name;
+  const bare = (s) => s.toLowerCase().split(/[\\/]/).pop().replace(/\.[a-z0-9]+$/, '');
+  return Object.keys(game.assets).find((k) => bare(k) === bare(name)) || null;
+};
+R.urls = new Map();
+R.href = (game, name, embed) => {
+  const data = game.assets[name];
+  if (embed) return data;
+  if (!R.urls.has(data)) {
+    const [h, b] = data.split(','), bin = atob(b);
+    R.urls.set(data, URL.createObjectURL(new Blob([Uint8Array.from(bin, (c) => c.charCodeAt(0))], { type: h.slice(5, h.indexOf(';')) })));
+  }
+  return R.urls.get(data);
+};
+
+// **bold** and [icon] inside text. Gives lines of runs, and the size that fits when shrink is on.
+R.layout = (game, o, str) => {
+  const fam = R.family(game, o.font);
+  const setFont = (b) => { R.ctx.font = `${o.italic ? 'italic ' : ''}${b ? 700 : 400} 100px ${fam}`; };
+  const words = []; // {w: segments, space, nl}
+  let bold = !!o.bold, cur = null;
+  const seg = (s) => { if (!cur) words.push(cur = { segs: [] }); cur.segs.push(s); };
+  for (const m of String(str).matchAll(/\*\*|\[([a-z0-9-]+)\]|\n|[^\S\n]+|[^\s[*]+|./gi)) {
+    const t = m[0];
+    if (t === '**') bold = !!o.bold || !bold;
+    else if (t === '\n') { words.push({ nl: true }); cur = null; } else if (/^\s+$/.test(t)) { if (cur) cur.space = true; cur = null; } else if (m[1] && Object.hasOwn(ICONS, m[1].toLowerCase())) seg({ icon: m[1].toLowerCase(), b: bold, w: 1.05 });
+    else { setFont(bold); seg({ t, b: bold, w: R.ctx.measureText(t).width / 100 }); }
+  }
+  setFont(!!o.bold);
+  const sp = R.ctx.measureText(' ').width / 100, lh = o.lh || 1.2;
+  const wrap = (size) => {
+    const max = o.w / size, lines = [{ segs: [], w: 0 }];
+    let wide = false, pend = false;
+    for (const w of words) {
+      if (w.nl) { lines.push({ segs: [], w: 0 }); pend = false; continue; }
+      const ww = w.segs.reduce((a, s) => a + s.w, 0);
+      let l = lines.at(-1);
+      if (l.segs.length && l.w + (pend ? sp : 0) + ww > max + 0.01) lines.push(l = { segs: [], w: 0 });
+      else if (pend && l.segs.length) { l.segs.push({ t: ' ', b: w.segs[0].b, w: sp }); l.w += sp; }
+      if (ww > max + 0.01) wide = true;
+      l.segs.push(...w.segs); l.w += ww;
+      pend = !!w.space;
+    }
+    return { lines, size, lh, over: wide || lines.length * lh * size > o.h + 0.05 };
+  };
+  const full = o.size * R.PT;
+  let out = wrap(full);
+  for (let k = 0.95; out.over && o.shrink && k >= 0.45; k -= 0.05) out = wrap(full * k);
+  return out;
+};
+
+R.icon = (name, x, y, s, fill) => `<path fill-rule="evenodd" fill="${C.esc(fill)}" transform="translate(${x} ${y}) scale(${s / 24})" d="${ICONS[name]}"/>`;
+
+R.text = (game, o, str, color) => {
+  const L = R.layout(game, o, str), { size, lh } = L, H = L.lines.length * lh * size;
+  let y = o.valign === 'middle' ? (o.h - H) / 2 : o.valign === 'bottom' ? o.h - H : 0, s = '';
+  const fam = C.esc(R.family(game, o.font));
+  for (const l of L.lines) {
+    let x = o.align === 'center' ? (o.w - l.w * size) / 2 : o.align === 'right' ? o.w - l.w * size : 0;
+    const base = y + size * (lh / 2 + 0.34);
+    for (let i = 0; i < l.segs.length; i++) {
+      const g = l.segs[i];
+      if (g.icon) s += R.icon(g.icon, +(x + size * 0.05).toFixed(3), +(base - size * 0.83).toFixed(3), size * 0.95, color);
+      else if (g.t !== ' ') s += `<text x="${x.toFixed(3)}" y="${base.toFixed(3)}" font-family="${fam}" font-size="${size.toFixed(3)}"${g.b ? ' font-weight="700"' : ''}${o.italic ? ' font-style="italic"' : ''} fill="${C.esc(color)}">${C.esc(g.t)}</text>`;
+      x += g.w * size;
+    }
+    y += lh * size;
+  }
+  return { svg: s, over: L.over };
+};
+
+R.shape = (p, extra = 0) => {
+  const w = p.w + 2 * extra, h = p.h + 2 * extra;
+  if (p.shape === 'circle') return `<ellipse cx="${p.w / 2}" cy="${p.h / 2}" rx="${w / 2}" ry="${h / 2}"/>`;
+  if (p.shape === 'hex') return `<polygon points="${[[0.25, 0], [0.75, 0], [1, 0.5], [0.75, 1], [0.25, 1], [0, 0.5]].map(([a, b]) => `${a * w - extra},${b * h - extra}`).join(' ')}"/>`;
+  return `<rect x="${-extra}" y="${-extra}" width="${w}" height="${h}" rx="${extra ? 0 : p.radius || 0}"/>`;
+};
+
+R.shown = (l, row) => {
+  if (l.hide) return false;
+  if (!l.showIf) return true;
+  const v = String(row?.v[l.showIf] ?? '').trim().toLowerCase();
+  return v !== '' && v !== '0' && v !== 'no' && v !== 'false';
+};
+
+R.layer = (game, l, row, opt, problems) => {
+  const id = `c${++R.n}`, op = l.opacity < 100 ? ` opacity="${l.opacity / 100}"` : '';
+  let s = '';
+  if (l.type === 'text') {
+    const t = R.text(game, l, C.fill(l.text, row), R.color(l.color, row, '#000'));
+    s = t.svg;
+    if (t.over) problems?.push(`“${l.name}” does not fit its box`);
+  } else if (l.type === 'rect' || l.type === 'ellipse') {
+    const a = `fill="${C.esc(R.color(l.fill, row, 'none'))}" stroke="${C.esc(R.color(l.stroke, row, 'none'))}" stroke-width="${l.sw || 0}"`;
+    s = l.type === 'rect' ? `<rect width="${l.w}" height="${l.h}" rx="${l.radius || 0}" ${a}/>` : `<ellipse cx="${l.w / 2}" cy="${l.h / 2}" rx="${l.w / 2}" ry="${l.h / 2}" ${a}/>`;
+  } else if (l.type === 'icon') {
+    const name = C.fill(l.icon, row).trim().toLowerCase().replace(/[[\]]/g, ''), k = Math.min(l.w, l.h);
+    if (Object.hasOwn(ICONS, name)) s = R.icon(name, (l.w - k) / 2, (l.h - k) / 2, k, R.color(l.color, row, '#000'));
+    else if (name) problems?.push(`“${l.name}”: there is no icon called “${name}”`);
+  } else if (l.type === 'image') {
+    const want = C.fill(l.src, row).trim(), a = R.asset(game, want);
+    if (a) s = `<clipPath id="${id}"><rect width="${l.w}" height="${l.h}" rx="${l.radius || 0}"/></clipPath><image clip-path="url(#${id})" width="${l.w}" height="${l.h}" preserveAspectRatio="xMidYMid ${l.fit === 'contain' ? 'meet' : 'slice'}" href="${C.esc(R.href(game, a, opt.embed))}"/>`;
+    else {
+      if (want) problems?.push(`“${l.name}”: picture “${want}” is not in this game`);
+      if (opt.edit) s = `<rect width="${l.w}" height="${l.h}" fill="#8894a822" stroke="#8894a8" stroke-width=".3" stroke-dasharray="1.5 1"/>${R.icon('mountain', l.w / 2 - 4, l.h / 2 - 4, 8, '#8894a8')}`;
+    }
+  }
+  const rot = l.rot ? ` rotate(${l.rot} ${l.w / 2} ${l.h / 2})` : '';
+  return `<g transform="translate(${l.x} ${l.y})${rot}"${op}>${s}</g>`;
+};
+
+// opt: bleed (mm outside the cut line), square (keep the corners, scissors do the rest), embed (pictures inside the file), edit, box (part of the piece only)
+R.face = (game, p, row, side, opt = {}, problems) => {
+  if (row) row = { ...row, v: { ...Object.fromEntries(p.cols.map((c) => [c, ''])), ...row.v } }; // cells never filled in are empty
+  const f = p[side], b = opt.bleed || 0, id = `c${++R.n}`;
+  const [x, y, w, h] = opt.box || [-b, -b, p.w + 2 * b, p.h + 2 * b];
+  const fonts = opt.embed ? `<style>${game.fonts.map((q) => `@font-face{font-family:'${q.name.replace(/['\\<]/g, '')}';src:url(${q.data})}`).join('')}</style>` : '';
+  const bg = R.color(f.bg, row, '#fff');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" class="face">${fonts}<clipPath id="${id}">${b || opt.square ? `<rect x="${-b}" y="${-b}" width="${p.w + 2 * b}" height="${p.h + 2 * b}"/>` : R.shape(p)}</clipPath><g clip-path="url(#${id})"><rect x="${-b}" y="${-b}" width="${p.w + 2 * b}" height="${p.h + 2 * b}" fill="${C.esc(bg)}"/>${f.layers.filter((l) => R.shown(l, row)).map((l) => R.layer(game, l, row, opt, problems)).join('')}</g></svg>`;
+};
+R.problems = (game, p, row, side) => { const out = []; R.face(game, p, row, side, {}, out); return out; };
+
+// Dice: the outline hints at the kind of die; the text box is where the face goes.
+R.DIE = {
+  4: ['50,6 96,88 4,88', [26, 42, 48, 38]], 6: [null, [14, 14, 72, 72]], 8: ['50,3 95,50 50,97 5,50', [25, 27, 50, 46]],
+  10: ['50,3 97,42 50,97 3,42', [24, 22, 52, 44]], 12: ['50,3 97,38 79,95 21,95 3,38', [20, 27, 60, 50]], 20: ['50,2 93,26 93,74 50,98 7,74 7,26', [21, 27, 58, 46]],
+};
+R.die = (game, d, i, embed) => {
+  const n = d.faces.length, [pts, [x, y, w, h]] = R.DIE[n] || (n < 6 ? R.DIE[6] : R.DIE[20]);
+  const col = R.color(d.color, null, '#fff'), ink = R.color(d.ink, null, '#111');
+  const st = `fill="${C.esc(col)}" stroke="#0a1330" stroke-opacity=".35" stroke-width="2" stroke-linejoin="round"`;
+  const body = pts ? `<polygon points="${pts}" ${st}/>` : `<rect x="3" y="3" width="94" height="94" rx="16" ${st}/>`;
+  const f = String(d.faces[i] ?? ''), icons = (f.match(/\[/g) || []).length, len = f.replace(/\[[^\]]*\]/g, 'X').length;
+  const size = (icons > 1 || len > 2 ? 34 : n === 6 ? 56 : 40) / R.PT;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" class="die-svg">${body}<g transform="translate(${x} ${y})">${R.text(game, { w, h, size, font: 'Sans', bold: true, align: 'center', valign: 'middle', shrink: true, lh: 1.05 }, f, ink).svg}</g></svg>`;
+};
+</script>
+<script>
+// Games are kept in this browser's own database on this computer. Nothing is sent anywhere.
+const Store = {
+  db: null,
+  open() {
+    return new Promise((ok, no) => {
+      const q = indexedDB.open('cardbench', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('games', { keyPath: 'id' });
+      q.onsuccess = () => { Store.db = q.result; ok(); };
+      q.onerror = () => no(q.error);
+    });
+  },
+  run(mode, fn) {
+    return new Promise((ok, no) => {
+      const t = Store.db.transaction('games', mode), out = { v: undefined };
+      fn(t.objectStore('games'), out, t);
+      t.oncomplete = () => ok(out.v);
+      t.onerror = t.onabort = () => no(out.err || t.error || new Error('not saved'));
+    });
+  },
+  list: () => Store.run('readonly', (s, o) => { s.getAll().onsuccess = (e) => { o.v = e.target.result; }; }),
+  get: (id) => Store.run('readonly', (s, o) => { s.get(id).onsuccess = (e) => { o.v = e.target.result; }; }),
+  del: (id) => Store.run('readwrite', (s) => { s.delete(id); }),
+  // Refuses to write over a newer copy saved from another tab.
+  put: (g) => Store.run('readwrite', (s, o, t) => {
+    s.get(g.id).onsuccess = (e) => {
+      if (e.target.result && e.target.result.rev !== g.rev) { o.err = new Error('other-tab'); t.abort(); return; }
+      s.put({ ...g, rev: g.rev + 1 });
+    };
+  }).then(() => { g.rev++; }),
+};
+
+const Make = {
+  layer(type, o = {}) {
+    const base = { id: C.uid(), type, name: { text: 'Text', image: 'Picture', rect: 'Box', ellipse: 'Oval', icon: 'Icon' }[type], x: 8, y: 8, w: 30, h: 20, rot: 0, opacity: 100, hide: false, lock: false, showIf: '' };
+    const more = {
+      text: { text: 'Your text', font: 'Sans', size: 10, bold: false, italic: false, align: 'left', valign: 'top', color: '#16213d', shrink: true, h: 10 },
+      image: { src: '', fit: 'cover', radius: 0 },
+      rect: { fill: '#dfe5f0', stroke: '', sw: 0, radius: 2 },
+      ellipse: { fill: '#dfe5f0', stroke: '', sw: 0, w: 20 },
+      icon: { icon: 'star', color: '#16213d', w: 12, h: 12 },
+    }[type];
+    return { ...base, ...more, ...o };
+  },
+  KINDS: {
+    'Poker card|64 × 89 mm': { kind: 'card', w: 63.5, h: 88.9, shape: 'rect', radius: 3 },
+    'Bridge card|57 × 89 mm': { kind: 'card', w: 57, h: 89, shape: 'rect', radius: 3 },
+    'Mini card|44 × 63 mm': { kind: 'card', w: 44, h: 63, shape: 'rect', radius: 2.5 },
+    'Tarot card|70 × 120 mm': { kind: 'card', w: 70, h: 120, shape: 'rect', radius: 3 },
+    'Square card|70 × 70 mm': { kind: 'card', w: 70, h: 70, shape: 'rect', radius: 3 },
+    'Round token|25 mm': { kind: 'token', w: 25, h: 25, shape: 'circle', radius: 0 },
+    'Square tile|45 mm': { kind: 'tile', w: 45, h: 45, shape: 'rect', radius: 1 },
+    'Hex tile|60 × 52 mm': { kind: 'tile', w: 60, h: 52, shape: 'hex', radius: 0 },
+    'Board|A3, 420 × 297 mm': { kind: 'board', w: 420, h: 297, shape: 'rect', radius: 0 },
+    'Small board|200 × 200 mm': { kind: 'board', w: 200, h: 200, shape: 'rect', radius: 0 },
+  },
+  row: (v = {}, n = 1) => ({ id: C.uid(), n, v }),
+  piece(name, size, cols = ['Name'], rows) {
+    const { w, h, kind } = size, L = Make.layer, card = kind === 'card', m = Math.min(w, h);
+    const front = card
+      ? [L('text', { name: 'Name', text: '{Name}', x: 5, y: 5, w: w - 10, h: 8, size: 13, bold: true }), L('text', { name: 'Rules', text: cols.includes('Rules') ? '{Rules}' : '', x: 5, y: h * 0.55, w: w - 10, h: h * 0.45 - 5, size: 9 })]
+      : [L('text', { name: 'Name', text: '{Name}', x: w * 0.15, y: h / 2 - m * 0.12, w: w * 0.7, h: m * 0.24, size: Math.min(48, Math.round(m * 0.4)), bold: true, align: 'center', valign: 'middle' })];
+    return { id: C.uid(), name, ...size, cols, rows: rows || [Make.row({ [cols[0]]: name + ' 1' })], front: { bg: '#ffffff', layers: front }, back: { bg: '#24407a', layers: [] } };
+  },
+  die: (name, n, color = '#ffffff', ink = '#16213d', faces) => ({ id: C.uid(), name, color, ink, n: 1, faces: faces || Array.from({ length: n }, (_, i) => String(i + 1)) }),
+  game: (name) => ({ v: 1, id: C.uid() + C.uid(), rev: 0, name, created: Date.now(), updated: Date.now(), rules: '', assets: {}, fonts: [], pieces: [], dice: [], sketch: { notes: [], links: [], strokes: [] }, table: null, setup: null }),
+  blank(name) {
+    const g = Make.game(name);
+    g.pieces.push(Make.piece('Cards', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], [Make.row({ Name: 'First card', Rules: 'What does it do?' })]));
+    g.dice.push(Object.assign(Make.die('Six-sided die', 6), { n: 2 }));
+    return g;
+  },
+  // A small complete game, so every part of the app has something to show.
+  sample() {
+    const g = Make.game('Last Boat In'), L = Make.layer;
+    g.rules = `LAST BOAT IN, for 2 to 4 captains
+
+Setup: shuffle the Catch deck and turn four cards face up. Everyone takes 2 coins.
+
+On your turn, roll the three Net dice and the Weather die.
+- Put aside the Net dice you like (select one and press H) and roll the others again, up to two more times.
+- The Weather die may be rolled again too, but each time costs 1 coin.
+- If the Weather die shows a wave, one Net die of your choice is lost.
+
+Take one face-up card if your dice show everything it asks for. Put it in front of you and turn up a new one. If you can't take any, take 1 coin.
+
+The game ends when the deck is empty. Most points wins; 3 coins are worth 1 point.`;
+    const cols = ['Name', 'Needs', 'Points', 'Rules', 'Colour', 'Icon'];
+    const T = [['Harbour Sprat', '[fish]', 1, 'Take 1 [coin].', '#2f7f9e', 'fish', 4], ['Silver Herring', '[fish][fish]', 2, '', '#2f7f9e', 'fish', 3], ['Old Pike', '[fish][fish][fish]', 5, 'Everyone else may roll one die for 1 [coin].', '#1f5876', 'fish', 2],
+      ['Lost Anchor', '[anchor]', 1, 'From now on, waves take nothing from you on your **first** roll.', '#6b5b95', 'anchor', 2], ['Harbour Tug', '[anchor][fish]', 3, 'Look at the top card of the deck.', '#6b5b95', 'anchor', 3], ['Sunken Bell', '[anchor][anchor]', 4, 'Take 2 [coin].', '#4c3f73', 'anchor', 2],
+      ['Pearl', '[star]', 2, '', '#b8642a', 'gem', 3], ['Lucky Lantern', '[star][fish]', 3, 'Reroll the Weather die for free, once a turn.', '#b8642a', 'sun', 2], ['Captain’s Map', '[star][anchor]', 4, 'Turn up one extra card now.', '#8f4418', 'target', 2], ['The Moonfish', '[star][star][fish]', 8, 'If you take this, the game ends after this round.', '#23306b', 'moon', 1]];
+    const p = Make.piece('Catch deck', Make.KINDS['Poker card|64 × 89 mm'], cols, T.map((t) => Make.row(Object.fromEntries(cols.map((c, i) => [c, String(t[i])])), t[6])));
+    p.front = { bg: '{Colour}', layers: [
+      L('rect', { name: 'Paper', x: 4, y: 4, w: 55.5, h: 80.9, fill: '#fbf6ea', radius: 2 }),
+      L('rect', { name: 'Picture field', x: 4, y: 15, w: 55.5, h: 33, fill: '{Colour}', radius: 0, opacity: 100 }),
+      L('ellipse', { name: 'Light', x: 18.75, y: 18.5, w: 26, h: 26, fill: '#fbf6ea', opacity: 22 }),
+      L('icon', { name: 'Big icon', icon: '{Icon}', x: 22.75, y: 22.5, w: 18, h: 18, color: '#fbf6ea' }),
+      L('text', { name: 'Name', text: '{Name}', x: 7, y: 5.5, w: 40, h: 8, size: 13, bold: true, font: 'Serif', valign: 'middle' }),
+      L('text', { name: 'Points', text: '{Points}', x: 47, y: 5.5, w: 10, h: 8, size: 17, bold: true, font: 'Serif', align: 'right', valign: 'middle', color: '{Colour}' }),
+      L('text', { name: 'Needs', text: '{Needs}', x: 7, y: 50.5, w: 49.5, h: 8, size: 18, color: '{Colour}', align: 'center', valign: 'middle' }),
+      L('rect', { name: 'Line', x: 12, y: 60.5, w: 39.5, h: 0.3, fill: '{Colour}', radius: 0, opacity: 50 }),
+      L('text', { name: 'Rules', text: '{Rules}', x: 8, y: 62, w: 47.5, h: 20, size: 9.5, font: 'Serif', align: 'center', valign: 'middle' }),
+    ] };
+    p.back = { bg: '#16325c', layers: [L('rect', { name: 'Frame', x: 5, y: 5, w: 53.5, h: 78.9, fill: '', stroke: '#e9b44c', sw: 0.6, radius: 2 }), L('icon', { name: 'Wave', icon: 'wave', x: 16.75, y: 24, w: 30, h: 30, color: '#e9b44c' }), L('text', { name: 'Title', text: 'LAST BOAT IN', x: 8, y: 58, w: 47.5, h: 8, size: 12, bold: true, font: 'Serif', align: 'center', color: '#e9b44c' })] };
+    const coin = Make.piece('Coins', Make.KINDS['Round token|25 mm'], ['Name'], [Make.row({ Name: 'Coin' }, 20)]);
+    coin.front = { bg: '#e9b44c', layers: [L('ellipse', { name: 'Rim', x: 2, y: 2, w: 21, h: 21, fill: '', stroke: '#8a5a10', sw: 0.6 }), L('icon', { name: 'Coin', icon: 'anchor', x: 6.5, y: 6.5, w: 12, h: 12, color: '#8a5a10' })] };
+    coin.back = { bg: coin.front.bg, layers: coin.front.layers.map((l) => ({ ...l, id: C.uid() })) };
+    g.pieces.push(p, coin);
+    g.dice.push(
+      Object.assign(Make.die('Net die', 6, '#fbf6ea', '#1f5876', ['[fish]', '[fish]', '[fish]', '[anchor]', '[anchor]', '[star]']), { n: 3 }),
+      Object.assign(Make.die('Weather die', 8, '#23306b', '#ffffff', ['[sun]', '[sun]', '[sun]', '[sun]', '[wave]', '[wave]', '[coin]', '[star]']), { n: 1 }));
+    const n = (x, y, text, color) => ({ id: C.uid(), x, y, w: 190, h: 120, text, color });
+    const a = n(80, 90, 'Idea\nRoll dice to catch what lies in the harbour, before the weather turns.', '#ffe27a'), b = n(360, 70, 'Tension\nEach reroll may bring a wave. When do you stop?', '#ffc2d9'), c = n(360, 250, 'To try\nIs 8 points for the Moonfish too much? See the Odds.', '#bfe6f5'), d = n(650, 160, 'Rusty Compass\nSwap one die with any face you like.', '#cdeec4');
+    g.sketch.notes.push(a, b, c, d);
+    g.sketch.links.push({ id: C.uid(), a: a.id, b: b.id }, { id: C.uid(), a: b.id, b: c.id });
+    return g;
+  },
+  // Checks an opened file and fills in what is missing, so a damaged one can't break the app.
+  repair(x) {
+    if (!x || typeof x !== 'object' || !Array.isArray(x.pieces) || !Array.isArray(x.dice)) throw new Error('This is not a Cardbench game file.');
+    const num = (v, d, a = -5000, b = 5000) => (Number.isFinite(+v) && v !== null && v !== '' ? C.clamp(+v, a, b) : d);
+    const str = (v, d = '') => (v == null ? d : String(v));
+    const pics = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => /^data:[a-z]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]*$/.test(v)));
+    const g = Make.game(str(x.name, 'Game'));
+    g.rules = str(x.rules);
+    g.assets = pics(x.assets);
+    g.fonts = (x.fonts || []).filter((f) => f && Object.keys(pics({ a: f.data })).length).map((f) => ({ name: str(f.name), data: f.data }));
+    const ids = new Set();
+    const id = (v) => { v = /^[\w-]{1,40}$/.test(v) ? v : C.uid(); while (ids.has(v)) v = C.uid(); ids.add(v); return v; };
+    const layer = (l) => {
+      const base = Make.layer(['text', 'image', 'rect', 'ellipse', 'icon'].includes(l?.type) ? l.type : 'text'), out = {};
+      for (const k of Object.keys(base)) out[k] = typeof base[k] === 'number' ? num(l[k], base[k]) : typeof base[k] === 'boolean' ? !!l[k] : str(l[k], base[k]);
+      out.type = base.type; out.id = id(l.id); out.w = Math.max(0.1, out.w); out.h = Math.max(0.1, out.h);
+      return out;
+    };
+    const face = (f) => ({ bg: str(f?.bg, '#ffffff'), layers: (f?.layers || []).map(layer) });
+    g.pieces = x.pieces.map((p) => ({
+      id: id(p.id), name: str(p.name, 'Cards'), kind: ['card', 'token', 'tile', 'board'].includes(p.kind) ? p.kind : 'card', shape: ['rect', 'circle', 'hex'].includes(p.shape) ? p.shape : 'rect',
+      w: num(p.w, 63.5, 5, 1200), h: num(p.h, 88.9, 5, 1200), radius: num(p.radius, 0, 0, 100), cols: (p.cols?.length ? p.cols : ['Name']).map(String), front: face(p.front), back: face(p.back),
+      rows: (p.rows || []).map((r) => ({ id: id(r.id), n: C.copies(r.n), v: Object.fromEntries(Object.entries(r.v || {}).map(([k, v]) => [k, str(v)])) })),
+    }));
+    g.dice = x.dice.map((d) => ({ id: id(d.id), name: str(d.name, 'Die'), color: str(d.color, '#fff'), ink: str(d.ink, '#111'), n: num(d.n, 1, 0, 30), faces: (d.faces?.length ? d.faces : ['1', '2']).slice(0, 100).map((f) => str(f)) }));
+    const s = x.sketch || {};
+    g.sketch.notes = (s.notes || []).map((n) => ({ id: id(n.id), x: num(n.x, 40), y: num(n.y, 40), w: num(n.w, 190, 60, 900), h: num(n.h, 120, 50, 900), text: str(n.text), color: str(n.color, '#ffe27a') }));
+    g.sketch.links = (s.links || []).map((l) => ({ id: id(l.id), a: str(l.a), b: str(l.b) }));
+    g.sketch.strokes = (s.strokes || []).map((k) => ({ id: id(k.id), color: str(k.color, '#16213d'), pts: (k.pts || []).map((v) => num(v, 0)) }));
+    const table = (t) => {
+      if (!t || !Array.isArray(t.items)) return null;
+      const cards = (a) => (a || []).map((c) => ({ p: str(c.p), r: str(c.r), up: !!c.up }));
+      return {
+        items: t.items.map((i) => ({ id: id(i.id), t: ['stack', 'die', 'counter'].includes(i.t) ? i.t : 'counter', x: num(i.x, 0), y: num(i.y, 0), rot: num(i.rot, 0), lock: !!i.lock, cards: cards(i.cards), d: str(i.d), f: num(i.f, 0), hold: !!i.hold, label: str(i.label), value: num(i.value, 0, -1e6, 1e6), color: str(i.color, '#e9b44c') })),
+        players: (t.players?.length ? t.players : [{}]).slice(0, 8).map((q, i) => ({ name: str(q.name, `Player ${i + 1}`), hand: cards(q.hand) })), seat: num(t.seat, 0, 0, Math.min(8, t.players?.length || 1) - 1), log: (t.log || []).slice(0, 60).map(String),
+      };
+    };
+    g.table = table(x.table); g.setup = table(x.setup);
+    return g;
+  },
+};
+</script>
+<script>
+// The frame around everything: home page, tabs, saving, undo, dialogs.
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = C.esc;
+const ico = (n, s = 16) => `<svg class="ico" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICONS[n]}"/></svg>`;
+
+const App = {
+  game: null, tab: 'design', views: {}, undo: { design: [], table: [] }, redo: { design: [], table: [] }, lastKey: '', lastAt: 0, timer: 0, dirty: false,
+  TABS: [['sketch', 'Sketch'], ['design', 'Cards & pieces'], ['dice', 'Dice & odds'], ['table', 'Play'], ['print', 'Print']],
+
+  // ---- changes, undo and saving ----
+  snap(scope) { const { assets, fonts, table, setup, rev, updated, ...rest } = App.game; return JSON.stringify(scope === 'table' ? table : rest); },
+  // Every edit goes through here. Same key within a second counts as one undo step.
+  change(fn, scope = 'design', key = '') {
+    const now = Date.now();
+    if (!key || key !== App.lastKey || now - App.lastAt > 1000) {
+      App.undo[scope].push(App.snap(scope));
+      if (App.undo[scope].length > 80) App.undo[scope].shift();
+    }
+    App.redo[scope] = []; App.lastKey = key; App.lastAt = now;
+    fn(); App.touch(); App.undoButtons();
+  },
+  scope: () => (App.tab === 'table' ? 'table' : 'design'),
+  step(from, to) {
+    const s = App.scope(), was = App[from][s].pop();
+    if (was === undefined) return;
+    App[to][s].push(App.snap(s));
+    if (s === 'table') App.game.table = JSON.parse(was); else Object.assign(App.game, JSON.parse(was));
+    App.lastKey = ''; App.touch(); App.show();
+  },
+  undoButtons() { const s = App.scope(); $('#undo').disabled = !App.undo[s].length; $('#redo').disabled = !App.redo[s].length; },
+  touch() { App.dirty = true; App.status('Saving…'); clearTimeout(App.timer); App.timer = setTimeout(App.save, 400); },
+  async save() {
+    clearTimeout(App.timer);
+    if (App.saving) await App.saving.catch(() => {});
+    if (!App.dirty || !App.game) return;
+    App.dirty = false; App.game.updated = Date.now();
+    App.saving = Store.put(App.game);
+    try { await App.saving; if (!App.dirty) App.status('Saved on this computer'); } catch (e) {
+      App.dirty = true;
+      if (e.message === 'other-tab') {
+        App.status('Not saved', true);
+        if (await App.ask('This game was changed in another tab', 'Load that newer version here? What you changed in this tab since then is dropped. To keep both, choose “Not now” and use “Save to a file”.', 'Load the newer version')) App.open(App.game.id);
+      } else App.status('Not saved: the browser’s storage is full or blocked. Use “Save to a file”.', true);
+    }
+  },
+  status(t, bad) { const s = $('#status'); if (s) { s.textContent = t; s.classList.toggle('bad', !!bad); } },
+
+  // ---- dialogs ----
+  dialog(title, body, buttons = [['Close', '']], onOpen) {
+    return new Promise((done) => {
+      const d = document.createElement('dialog');
+      d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><div class="dbody">${body}</div><footer>${buttons.map(([t, v, c]) => `<button value="${esc(v)}" class="${c || ''}">${esc(t)}</button>`).join('')}</footer></form>`;
+      document.body.append(d);
+      d.addEventListener('close', () => { const data = Object.fromEntries(new FormData($('form', d))); d.remove(); done({ v: d.returnValue, data }); });
+      d.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); d.close(buttons.at(-1)[1]); } });
+      d.showModal(); onOpen?.(d);
+    });
+  },
+  ask: async (title, text, yes, cls = 'main') => (await App.dialog(title, `<p>${esc(text)}</p>`, [['Not now', ''], [yes, 'yes', cls]])).v === 'yes',
+  toast(t) { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 4000); },
+
+  download(name, data, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  },
+  fileName: (s) => (s.replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'game').slice(0, 60),
+  pick(accept, multiple) {
+    return new Promise((ok) => {
+      const i = Object.assign(document.createElement('input'), { type: 'file', accept, multiple });
+      i.onchange = () => ok([...i.files]); i.oncancel = () => ok([]); i.click();
+    });
+  },
+  readURL: (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(f); }),
+  // Big pictures are made smaller: 2000 pixels is 600 dpi on a whole poker card.
+  async addPictures(files) {
+    const added = [];
+    for (const f of files) {
+      try {
+        const url = URL.createObjectURL(f), img = new Image();
+        img.src = url; await img.decode();
+        const w = img.naturalWidth || 1000, h = img.naturalHeight || 1000, k = Math.min(1, 2000 / Math.max(w, h));
+        const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        const small = k === 1 && /png|jpeg|webp/.test(f.type) && f.size < 1.5e6;
+        const data = small ? await App.readURL(f) : c.toDataURL(/jpe?g/.test(f.type) ? 'image/jpeg' : 'image/png', 0.9);
+        let name = f.name.replace(/[{}[\]]/g, ''), n = 2;
+        while (Object.hasOwn(App.game.assets, name) && App.game.assets[name] !== data) name = f.name.replace(/[{}[\]]/g, '').replace(/(\.[^.]*)?$/, ` ${n++}$1`);
+        App.game.assets[name] = data; added.push(name);
+      } catch { App.toast(`“${f.name}” is not a picture this browser can read.`); }
+    }
+    if (added.length) App.touch();
+    return added;
+  },
+  async pickPicture() {
+    let picked = null;
+    const names = () => Object.keys(App.game.assets);
+    const grid = () => names().map((n) => `<div class="pic"><button type="button" data-pic="${esc(n)}" title="Use ${esc(n)}"><img src="${R.href(App.game, n)}" alt=""><span>${esc(n)}</span></button><button type="button" class="x" data-del="${esc(n)}" aria-label="Delete ${esc(n)}">×</button></div>`).join('') || '<p class="hint">No pictures in this game yet. Add some from your computer.</p>';
+    await App.dialog('Pictures in this game', `<p><button type="button" class="main" id="addpic">Add pictures…</button></p><div class="pics">${grid()}</div>`, [['Close', '']], (d) => {
+      d.classList.add('wide');
+      d.addEventListener('click', async (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.id === 'addpic') { await App.addPictures(await App.pick('image/*', true)); $('.pics', d).innerHTML = grid(); }
+        if (b.dataset.pic) { picked = b.dataset.pic; d.close(); }
+        if (b.dataset.del && await App.ask('Delete this picture?', `“${b.dataset.del}” disappears from every card that uses it. This can’t be undone.`, 'Delete', 'danger')) { delete App.game.assets[b.dataset.del]; App.touch(); $('.pics', d).innerHTML = grid(); App.show(); }
+      });
+    });
+    return picked;
+  },
+
+  // ---- home ----
+  async home() {
+    await App.save();
+    App.game = null; App.tab = 'design'; location.hash = '';
+    const all = (await Store.list()).sort((a, b) => b.updated - a.updated);
+    document.title = 'Cardbench';
+    document.body.className = 'at-home';
+    $('#app').innerHTML = `<main class="home"><header><div class="brand">${App.logo(44)}<h1>Cardbench</h1></div><p>Make a card and dice game, play it at this table, change it. Everything stays on this computer.</p>
+      <div class="row"><button class="main" data-h="new">New game</button><button data-h="sample">Try the sample game</button><button data-h="open">Open a game file…</button></div></header>
+      <section class="games">${all.map((g) => {
+    const p = g.pieces[0];
+    return `<article><button class="cover" data-h="go" data-id="${g.id}" aria-label="Open ${esc(g.name)}">${p?.rows.slice(0, 3).map((r) => R.face(g, p, r, 'front')).join('') || ''}</button><div><h2>${esc(g.name)}</h2><p>${App.count(g)}<br>Changed ${new Date(g.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</p><div class="row"><button class="main" data-h="go" data-id="${g.id}">Open</button><button data-h="copy" data-id="${g.id}">Copy</button><button data-h="file" data-id="${g.id}">Save to a file</button><button data-h="del" data-id="${g.id}">Delete</button></div></div></article>`;
+  }).join('')}</section></main>`;
+    $('.home').onclick = async (e) => {
+      const b = e.target.closest('[data-h]');
+      if (!b) return;
+      const id = b.dataset.id, h = b.dataset.h;
+      if (h === 'go') App.open(id);
+      if (h === 'sample') { const g = Make.sample(); await Store.put(g); App.open(g.id); }
+      if (h === 'new') {
+        const r = await App.dialog('New game', '<label>What is it called?<input name="n" value="My game" autofocus></label><p class="hint">You start with one deck of poker-size cards and two dice. Add or change anything later.</p>', [['Cancel', ''], ['Make it', 'ok', 'main']], (d) => $('input', d).select());
+        if (r.v) { const g = Make.blank(r.data.n.trim() || 'My game'); await Store.put(g); App.open(g.id); }
+      }
+      if (h === 'open') { const [f] = await App.pick('.json,application/json'); if (f) App.importFile(f); }
+      if (h === 'copy') { const g = structuredClone(await Store.get(id)); Object.assign(g, { id: C.uid() + C.uid(), rev: 0, name: g.name + ' (copy)', updated: Date.now() }); await Store.put(g); App.home(); }
+      if (h === 'file') App.exportFile(await Store.get(id));
+      if (h === 'del') { const g = all.find((x) => x.id === id); if (await App.ask(`Delete “${g.name}”?`, 'This can’t be undone. Save it to a file first if you may want it back.', 'Delete', 'danger')) { await Store.del(id); App.home(); } }
+    };
+  },
+  count: (g) => [...g.pieces.map((p) => `${p.rows.reduce((a, r) => a + r.n, 0)} × ${esc(p.name)}`), `${g.dice.reduce((a, d) => a + d.n, 0)} dice`].join(', '),
+  exportFile(g) { const { rev, ...rest } = g; App.download(`${App.fileName(g.name)}.cardbench.json`, JSON.stringify(rest), 'application/json'); },
+  async importFile(f) {
+    try { const g = Make.repair(JSON.parse(await f.text())); await Store.put(g); App.open(g.id); } catch (e) { App.dialog('This file could not be opened', `<p>${esc(e instanceof SyntaxError ? 'It is not a Cardbench game file.' : e.message)}</p>`); }
+  },
+  logo: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 0v7M0 10h7M38 0v7M41 10h7M10 41v7M0 38h7M38 41v7M41 38h7" stroke="currentColor" stroke-width="2"/><rect x="10" y="10" width="28" height="28" rx="4" fill="#d6246e"/><circle cx="18" cy="18" r="3" fill="#fff"/><circle cx="24" cy="24" r="3" fill="#fff"/><circle cx="30" cy="30" r="3" fill="#fff"/></svg>`,
+
+  // ---- one game ----
+  async open(id) {
+    const g = await Store.get(id);
+    if (!g) return App.home();
+    App.game = g; App.dirty = false; App.undo = { design: [], table: [] }; App.redo = { design: [], table: [] };
+    Object.values(App.views).forEach((v) => v.reset?.());
+    for (const f of g.fonts) await App.loadFont(f);
+    document.title = `${g.name} · Cardbench`; document.body.className = 'in-game'; location.hash = id;
+    $('#app').innerHTML = `<header class="top"><button id="home" title="All games" aria-label="All games">${App.logo(28)}</button><input id="gname" value="${esc(g.name)}" aria-label="Name of the game">
+      <nav>${App.TABS.map(([k, t]) => `<button data-tab="${k}">${t}</button>`).join('')}</nav>
+      <span id="status" role="status">Saved on this computer</span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Y)">Redo</button><button id="tofile" title="A backup, or to pass the game on">Save to a file</button></header><main id="view"></main>`;
+    $('#home').onclick = App.home;
+    $('#gname').oninput = (e) => App.change(() => { App.game.name = e.target.value; document.title = `${e.target.value} · Cardbench`; }, 'design', 'gname');
+    $('nav').onclick = (e) => { const t = e.target.closest('[data-tab]'); if (t) { App.tab = t.dataset.tab; App.show(); } };
+    $('#undo').onclick = () => App.step('undo', 'redo');
+    $('#redo').onclick = () => App.step('redo', 'undo');
+    $('#tofile').onclick = () => App.exportFile(App.game);
+    App.show();
+  },
+  show() {
+    if (!App.game) return;
+    $$('nav [data-tab]').forEach((b) => { if (b.dataset.tab === App.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (document.activeElement !== $('#gname')) $('#gname').value = App.game.name;
+    const v = $('#view'); v.className = 'v-' + App.tab;
+    App.views[App.tab].show(v); App.undoButtons();
+  },
+  async loadFont(f) { try { const face = new FontFace(f.name, `url(${f.data})`); await face.load(); document.fonts.add(face); } catch { App.toast(`The font “${f.name}” could not be loaded.`); } },
+  typing: () => document.activeElement?.matches('input:not([type=checkbox]):not([type=range]):not([type=color]), textarea, select') || !!$('dialog[open]'),
+};
+
+document.addEventListener('keydown', (e) => {
+  if (!App.game || $('dialog[open]')) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) {
+    e.preventDefault();
+    if (k === 'y' || e.shiftKey) App.step('redo', 'undo'); else App.step('undo', 'redo');
+  } else if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); App.exportFile(App.game); } else if (!App.typing()) App.views[App.tab].key?.(e, k);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) App.save(); });
+window.addEventListener('beforeunload', (e) => { if (App.dirty) { App.save(); e.preventDefault(); } });
+window.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+window.addEventListener('drop', async (e) => {
+  const files = [...(e.dataTransfer?.files || [])];
+  if (!files.length) return;
+  e.preventDefault();
+  if (!App.game) { App.importFile(files[0]); return; }
+  const n = await App.addPictures(files);
+  if (n.length) App.toast(`${n.length === 1 ? n[0] : n.length + ' pictures'} added. Choose “Picture” to put it on a card.`);
+});
+window.addEventListener('load', async () => {
+  try { await Store.open(); } catch { $('#app').innerHTML = '<main class="home"><h1>This browser does not let Cardbench keep games</h1><p>Private windows and some settings block it. Open this page in a normal window of Chrome, Edge or Firefox.</p></main>'; return; }
+  navigator.storage?.persist?.();
+  const id = location.hash.slice(1);
+  if (id) App.open(id); else App.home();
+});
+</script>
+<script>
+// "Cards & pieces": the card on a cutting mat, its layers, its settings, and the sheet with one row per card.
+const Design = App.views.design = {
+  pid: null, side: 'front', lid: null, rid: null, zoom: 1,
+  reset() { Object.assign(Design, { pid: null, side: 'front', lid: null, rid: null, zoom: 1 }); },
+  get p() { return App.game.pieces.find((x) => x.id === Design.pid); },
+  get row() { return Design.p?.rows.find((r) => r.id === Design.rid); },
+  get layer() { return Design.p?.[Design.side].layers.find((l) => l.id === Design.lid); },
+  change(fn, key) { App.change(fn, 'design', key); },
+
+  show(v) {
+    const g = App.game;
+    if (!Design.p) { Design.pid = g.pieces[0]?.id; Design.lid = null; }
+    const p = Design.p;
+    if (!p) {
+      v.innerHTML = '<div class="empty"><h2>No pieces yet</h2><p>Add a deck of cards, tokens, tiles or a board.</p><button class="main" data-d="addpiece">Add a piece</button></div>';
+      v.onclick = Design.click; return;
+    }
+    if (!Design.row) Design.rid = p.rows[0]?.id;
+    v.innerHTML = `<aside class="left"><section><div class="head"><h2>Pieces</h2><button data-d="addpiece">Add</button></div><ul class="list" id="pieces"></ul></section>
+      <section class="grow"><div class="head"><h2>Layers</h2></div><div class="addbar">${[['text', 'Text'], ['image', 'Picture'], ['icon', 'Icon'], ['rect', 'Box'], ['ellipse', 'Oval']].map(([t, n]) => `<button data-add="${t}">${n}</button>`).join('')}</div><ul class="list" id="layers"></ul></section></aside>
+      <section class="mid"><div class="bench"><div class="benchbar"><div class="seg" id="sides"><button data-side="front">Front</button><button data-side="back">Back</button></div><button data-d="prev" aria-label="Previous card" title="Previous card">${'‹'}</button><span id="which"></span><button data-d="next" aria-label="Next card" title="Next card">›</button><span class="sp"></span><button data-d="zout" aria-label="Smaller">−</button><button data-d="zfit">Fit</button><button data-d="zin" aria-label="Bigger">+</button></div><div class="mat" id="mat"><div id="card"></div></div><div id="warn" role="status"></div></div>
+      <div class="sheet"><div class="sheetbar"><h2>Sheet</h2><span class="hint">One row is one card. Put a column on the card by writing its name in braces, like {${esc(p.cols[0] || 'Name')}}.</span><span class="sp"></span><button data-d="addrow">Add card</button><button data-d="addcol">Add column</button><button data-d="import">Import Excel or CSV…</button><button data-d="csv">Save as CSV</button></div><div class="grid" id="grid"></div></div></section>
+      <aside class="right" id="props"></aside>`;
+    v.onclick = Design.click;
+    $('#mat').onpointerdown = Design.down;
+    v.oninput = Design.input; v.onchange = Design.input;
+    $('#grid').addEventListener('focusin', Design.focus);
+    $('#grid').addEventListener('paste', Design.paste);
+    $('#grid').addEventListener('keydown', Design.gridKey);
+    Design.lists(); Design.grid(); Design.props(); Design.draw();
+  },
+
+  lists() {
+    const g = App.game, p = Design.p, icon = { text: 'book', image: 'mountain', icon: 'star', rect: 'card', ellipse: 'circle' };
+    $('#pieces').innerHTML = g.pieces.map((x) => `<li class="${x === p ? 'on' : ''}"><button data-piece="${x.id}"><span>${esc(x.name)}</span><small>${x.rows.reduce((a, r) => a + r.n, 0)}</small></button></li>`).join('');
+    const ls = p[Design.side].layers;
+    $('#layers').innerHTML = ls.map((l, i) => `<li class="${l.id === Design.lid ? 'on' : ''} ${l.hide ? 'off' : ''}"><button data-layer="${l.id}">${ico(icon[l.type], 13)}<span>${esc(l.name)}</span></button><button data-act="up" data-id="${l.id}" ${i === ls.length - 1 ? 'disabled' : ''} title="Bring forward" aria-label="Bring ${esc(l.name)} forward">↑</button><button data-act="down" data-id="${l.id}" ${i ? '' : 'disabled'} title="Send back" aria-label="Send ${esc(l.name)} back">↓</button><button data-act="hide" data-id="${l.id}" aria-pressed="${l.hide}" title="${l.hide ? 'Show' : 'Hide'}" aria-label="${l.hide ? 'Show' : 'Hide'} ${esc(l.name)}">${ico('eye', 13)}</button><button data-act="lock" data-id="${l.id}" aria-pressed="${l.lock}" class="${l.lock ? 'is' : ''}" title="${l.lock ? 'Unlock' : 'Lock in place'}" aria-label="${l.lock ? 'Unlock' : 'Lock'} ${esc(l.name)}">${ico('key', 13)}</button></li>`).reverse().join('') || '<li class="hint">This side is empty. Add something above.</li>';
+  },
+
+  // ---- the card on the mat ----
+  scale() {
+    const m = $('#mat'), p = Design.p;
+    return Math.max(0.2, Math.min((m.clientWidth - 70) / p.w, (m.clientHeight - 50) / p.h) * Design.zoom);
+  },
+  draw() {
+    const g = App.game, p = Design.p, k = Design.k = Design.scale(), box = $('#card'), problems = [];
+    box.style.width = p.w * k + 'px'; box.style.height = p.h * k + 'px';
+    $('#mat').style.setProperty('--mm', k * 10 + 'px');
+    const l = Design.layer, inset = Math.min(3, p.w / 10);
+    let over = p.shape === 'rect' ? `<rect class="safe" x="${inset}" y="${inset}" width="${p.w - 2 * inset}" height="${p.h - 2 * inset}"/>` : '';
+    for (const x of Design.guides || []) over += x.v != null ? `<path class="guide" d="M${x.v} -5V${p.h + 5}"/>` : `<path class="guide" d="M-5 ${x.h}H${p.w + 5}"/>`;
+    if (l) {
+      const h = 5 / k;
+      over += `<g transform="translate(${l.x} ${l.y}) rotate(${l.rot} ${l.w / 2} ${l.h / 2})"><rect class="sel" width="${l.w}" height="${l.h}"/>${l.lock ? '' : [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]].map(([a, b]) => `<rect class="hdl" data-hdl="${a},${b}" x="${a * l.w - h}" y="${b * l.h - h}" width="${2 * h}" height="${2 * h}"/>`).join('')}</g>`;
+    }
+    box.innerHTML = R.face(g, p, Design.row, Design.side, { edit: true }, problems) + `<svg class="over" viewBox="0 0 ${p.w} ${p.h}">${over}</svg>`;
+    const i = p.rows.indexOf(Design.row);
+    $('#which').textContent = p.rows.length ? `${i + 1} of ${p.rows.length}` : 'no cards yet';
+    $('#warn').innerHTML = problems.length ? esc(problems[0] + (problems.length > 1 ? `, and ${problems.length - 1} more` : '')) : '';
+    $$('#sides button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.side === Design.side));
+  },
+  mm(e) { const r = $('#card').getBoundingClientRect(); return [(e.clientX - r.left) / Design.k, (e.clientY - r.top) / Design.k]; },
+  hit(x, y) {
+    return Design.p[Design.side].layers.filter((l) => {
+      if (l.lock || !R.shown(l, Design.row)) return false;
+      const a = -l.rot * Math.PI / 180, dx = x - l.x - l.w / 2, dy = y - l.y - l.h / 2, pad = 1;
+      return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= l.w / 2 + pad && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= l.h / 2 + pad;
+    }).at(-1);
+  },
+  down(e) {
+    if (e.button) return;
+    document.activeElement?.blur();
+    const [x, y] = Design.mm(e), hd = e.target.dataset?.hdl;
+    let l = Design.layer;
+    if (!hd) {
+      const hit = Design.hit(x, y);
+      // Keep dragging what is selected, even when something lies on top of it.
+      const inside = l && !l.lock && !l.rot && x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h;
+      if (!inside || (hit && hit.w * hit.h < l.w * l.h)) l = hit;
+      if (l?.id !== Design.lid) { Design.lid = l?.id ?? null; Design.lists(); Design.props(); Design.draw(); }
+    }
+    if (!l) return;
+    e.preventDefault();
+    const from = { ...l }, key = 'drag' + C.uid(), p = Design.p;
+    const [ha, hb] = hd ? hd.split(',').map(Number) : [];
+    const move = (ev) => {
+      let [dx, dy] = Design.mm(ev); dx -= x; dy -= y;
+      if (Math.hypot(dx, dy) * Design.k < 3 && !move.on) return;
+      move.on = true;
+      Design.change(() => { if (hd) Design.resize(l, from, ha, hb, dx, dy, ev); else Design.moveTo(l, from.x + dx, from.y + dy, p, ev.altKey); }, key);
+      App.lastAt = Date.now() + 1e6; // the whole drag is one undo step
+      Design.draw(); Design.numbers();
+    };
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); App.lastKey = ''; Design.guides = []; if (Design.p) Design.draw(); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  },
+  moveTo(l, x, y, p, free) {
+    const r = (n) => Math.round(n * 2) / 2, near = 5 / Design.k;
+    Design.guides = [];
+    if (!free) {
+      x = r(x); y = r(y);
+      const snap = (v, size, total, name) => {
+        for (const [at, off] of [[total / 2, size / 2], [0, 0], [total, size]]) if (Math.abs(v + off - at) < near) { Design.guides.push({ [name]: at }); return at - off; }
+        return v;
+      };
+      x = snap(x, l.w, p.w, 'v'); y = snap(y, l.h, p.h, 'h');
+    }
+    l.x = +x.toFixed(2); l.y = +y.toFixed(2);
+  },
+  resize(l, o, ha, hb, dx, dy, ev) {
+    const a = o.rot * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);
+    const lx = dx * cos + dy * sin, ly = -dx * sin + dy * cos, r = (n) => (ev.altKey ? n : Math.round(n * 2) / 2);
+    let w = Math.max(0.5, r(o.w + (ha === 1 ? lx : ha === 0 ? -lx : 0))), h = Math.max(0.5, r(o.h + (hb === 1 ? ly : hb === 0 ? -ly : 0)));
+    if (ev.shiftKey && ha !== 0.5 && hb !== 0.5) h = w * o.h / o.w;
+    const mx = (w - o.w) / 2 * (ha === 0 ? -1 : ha === 1 ? 1 : 0), my = (h - o.h) / 2 * (hb === 0 ? -1 : hb === 1 ? 1 : 0);
+    const cx = o.x + o.w / 2 + mx * cos - my * sin, cy = o.y + o.h / 2 + mx * sin + my * cos;
+    Object.assign(l, { w: +w.toFixed(2), h: +h.toFixed(2), x: +(cx - w / 2).toFixed(2), y: +(cy - h / 2).toFixed(2) });
+  },
+  numbers() { const l = Design.layer; if (l) for (const k of ['x', 'y', 'w', 'h']) { const i = $(`#props [data-l="${k}"]`); if (i) i.value = l[k]; } },
+
+  // ---- settings on the right ----
+  props() {
+    const g = App.game, p = Design.p, l = Design.layer, box = $('#props');
+    const cols = p.cols.map((c) => `<button type="button" data-ins="{${esc(c)}}">{${esc(c)}}</button>`).join('');
+    const color = (k, t, v, hint = '') => `<label>${t}<span class="color"><input type="color" data-swatch="${k}" value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}" aria-label="Pick: ${t}"><input data-l="${k}" value="${esc(v)}" placeholder="none" list="colcols">${hint}</span></label>`;
+    const num = (k, t, step = 0.5) => `<label>${t}<input type="number" data-l="${k}" value="${l[k]}" step="${step}"></label>`;
+    const sel = (k, t, opts) => `<label>${t}<select data-l="${k}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${l[k] === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+    const list = `<datalist id="colcols">${p.cols.map((c) => `<option value="{${esc(c)}}">`).join('')}</datalist>`;
+    if (!l) {
+      box.innerHTML = `${list}<h2>Piece</h2><label>Name<input data-p="name" value="${esc(p.name)}"></label>
+        <div class="two"><label>Width, mm<input type="number" data-p="w" value="${Math.round(p.w)}" step="1" min="5"></label><label>Height, mm<input type="number" data-p="h" value="${Math.round(p.h)}" step="1" min="5"></label></div>
+        <div class="two"><label>Shape<select data-p="shape">${[['rect', 'Rectangle'], ['circle', 'Round'], ['hex', 'Hexagon']].map(([v, n]) => `<option value="${v}" ${p.shape === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Corners, mm<input type="number" data-p="radius" value="${p.radius}" step="0.5" min="0"></label></div>
+        <label>Used as<select data-p="kind">${[['card', 'Cards'], ['token', 'Tokens'], ['tile', 'Tiles'], ['board', 'Board']].map(([v, n]) => `<option value="${v}" ${p.kind === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+        ${color('bg', `Colour of the ${Design.side}`, p[Design.side].bg)}
+        <div class="row"><button data-d="copyside">Copy this side to the ${Design.side === 'front' ? 'back' : 'front'}</button><button data-d="copypiece">Copy piece</button><button data-d="delpiece" class="danger">Delete piece</button></div>
+        <p class="hint">Click something on the card to change it. A colour can also come from the sheet: write a column name in braces.</p>`;
+      return;
+    }
+    let own = '';
+    if (l.type === 'text') {
+      own = `<label>Text<textarea data-l="text" rows="4" id="ltext">${esc(l.text)}</textarea></label><div class="chips">${cols}<button type="button" data-d="icontext">Icon…</button></div>
+        <label>Font<select data-l="font">${[...Object.keys(R.FONTS), ...g.fonts.map((f) => f.name)].map((f) => `<option ${f === l.font ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></label><button data-d="font">Add a font file…</button>
+        <div class="two">${num('size', 'Size, pt')}${color('color', 'Colour', l.color)}</div>
+        <div class="two">${sel('align', 'Across', [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']])}${sel('valign', 'Down', [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']])}</div>
+        <div class="checks"><label><input type="checkbox" data-l="bold" ${l.bold ? 'checked' : ''}>Bold</label><label><input type="checkbox" data-l="italic" ${l.italic ? 'checked' : ''}>Italic</label><label><input type="checkbox" data-l="shrink" ${l.shrink ? 'checked' : ''}>Shrink to fit</label></div>
+        <p class="hint">Write **two stars** around words to make them bold, and [sword] for an icon.</p>`;
+    } else if (l.type === 'image') {
+      own = `<label>Picture<input data-l="src" value="${esc(l.src)}" placeholder="none yet" list="colcols"></label><div class="chips"><button type="button" class="main" data-d="picture">Choose…</button>${cols}</div><p class="hint">Choose one picture for every card, or a column that holds the file name of each card’s own picture.</p>
+        <div class="two">${sel('fit', 'Fit', [['cover', 'Fill the box'], ['contain', 'Show all of it']])}${num('radius', 'Corners, mm')}</div>`;
+    } else if (l.type === 'icon') {
+      own = `<label>Icon<input data-l="icon" value="${esc(l.icon)}" list="colcols"></label><div class="chips"><button type="button" class="main" data-d="icon">Choose…</button>${cols}</div>${color('color', 'Colour', l.color)}`;
+    } else own = `${color('fill', 'Inside', l.fill)}${color('stroke', 'Line', l.stroke)}<div class="two">${num('sw', 'Line, mm', 0.1)}${l.type === 'rect' ? num('radius', 'Corners, mm') : ''}</div>`;
+    box.innerHTML = `${list}<h2>Layer</h2><label>Name<input data-l="name" value="${esc(l.name)}"></label>${own}
+      <div class="four">${num('x', 'Left')}${num('y', 'Top')}${num('w', 'Width')}${num('h', 'Height')}</div><div class="two">${num('rot', 'Turn, °', 5)}${num('opacity', 'Solid, %', 5)}</div>
+      <label>Show it<select data-l="showIf"><option value="">on every card</option>${p.cols.map((c) => `<option value="${esc(c)}" ${l.showIf === c ? 'selected' : ''}>only when “${esc(c)}” is filled in</option>`).join('')}</select></label>
+      <div class="row"><button data-d="centre">Centre on card</button><button data-d="fill">Fill the card</button><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+  },
+  input(e) {
+    const t = e.target, p = Design.p, d = t.dataset;
+    if (d.cell != null) { if (e.type === 'input') Design.cell(t); return; }
+    if (d.col != null) { if (e.type === 'change') Design.renameCol(d.col, t.value); return; }
+    if (d.swatch) { const i = $(`#props [data-l="${d.swatch}"]`); if (i.value !== t.value) { i.value = t.value; Design.input({ target: i, type: 'input' }); } return; }
+    const k = d.l || d.p;
+    if (!k || (e.type === 'change' && !t.matches('select, [type=checkbox]') && t.type !== 'number')) return;
+    let v = t.type === 'checkbox' ? t.checked : t.value;
+    if (t.type === 'number') {
+      if (!Number.isFinite(t.valueAsNumber)) { if (e.type === 'change') Design.props(); return; }
+      v = t.valueAsNumber;
+      const lim = { w: d.p ? [5, 1200] : [0.1, 2000], h: d.p ? [5, 1200] : [0.1, 2000], size: [1, 400], opacity: [0, 100], radius: [0, 200], sw: [0, 50] }[k] || [-2000, 2000];
+      if (v < lim[0] || v > lim[1]) { if (e.type === 'change') { v = C.clamp(v, ...lim); t.value = v; } else return; }
+    }
+    const target = d.p ? p : k === 'bg' ? p[Design.side] : Design.layer;
+    if (!target || target[k] === v) return;
+    Design.change(() => { target[k] = v; }, `${target.id || Design.side}.${k}`);
+    if (['fill', 'stroke', 'color', 'bg'].includes(k)) { const s = $(`#props [data-swatch="${k}"]`); if (s && /^#[0-9a-f]{6}$/i.test(v)) s.value = v; }
+    if (k === 'name') Design.lists();
+    if (['src', 'icon', 'fill', 'stroke', 'color', 'bg'].includes(k)) Design.grid();
+    Design.draw();
+  },
+  insert(s) {
+    const l = Design.layer, k = { text: 'text', image: 'src', icon: 'icon' }[l?.type];
+    if (!k) return;
+    const i = $(`#props [data-l="${k}"]`);
+    if (l.type === 'text') { const a = i.selectionStart ?? i.value.length; i.setRangeText(s, a, i.selectionEnd ?? a, 'end'); i.focus(); } else i.value = s;
+    Design.input({ target: i, type: 'input' });
+  },
+  async pickIcon() {
+    let got = null;
+    await App.dialog('Icons', `<div class="icons">${Object.keys(ICONS).map((n) => `<button type="button" data-i="${n}">${ico(n, 28)}<span>${n}</span></button>`).join('')}</div>`, [['Close', '']], (d) => { d.classList.add('wide'); d.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { got = b.dataset.i; d.close(); } }); });
+    return got;
+  },
+
+  // ---- the sheet ----
+  // A column is a picture or colour column when a layer uses it that way.
+  colKind(c) {
+    const p = Design.p, t = `{${c}}`;
+    for (const s of ['front', 'back']) {
+      if (p[s].bg.trim() === t) return 'color';
+      for (const l of p[s].layers) {
+        if (l.type === 'image' && l.src.trim() === t) return 'image';
+        if (l.type === 'icon' && l.icon.trim() === t) return 'icon';
+        if ([l.fill, l.stroke, l.color].some((x) => x?.trim() === t)) return 'color';
+      }
+    }
+    return 'text';
+  },
+  grid() {
+    const p = Design.p, box = $('#grid');
+    if (!box) return;
+    const kinds = p.cols.map(Design.colKind);
+    box.innerHTML = `<table><thead><tr><th></th><th class="n">Copies</th>${p.cols.map((c, i) => `<th><input data-col="${i}" value="${esc(c)}" aria-label="Name of column ${i + 1}"><button data-delcol="${i}" title="Delete this column" aria-label="Delete column ${esc(c)}">×</button></th>`).join('')}</tr></thead><tbody>${p.rows.map((r, y) => `<tr data-row="${r.id}" class="${r.id === Design.rid ? 'on' : ''}"><td class="tools"><button data-duprow="${r.id}" title="Copy this card" aria-label="Copy card ${y + 1}">+</button><button data-delrow="${r.id}" title="Delete this card" aria-label="Delete card ${y + 1}">×</button></td><td class="n"><input data-cell="${y},-1" value="${r.n}" inputmode="numeric" aria-label="Copies of card ${y + 1}"></td>${p.cols.map((c, x) => {
+      const v = r.v[c] ?? '';
+      const pick = kinds[x] === 'image' ? `<button class="cellpick" data-cellpic="${y},${x}" title="Choose a picture" aria-label="Choose a picture for card ${y + 1}">${R.asset(App.game, v) ? `<img src="${R.href(App.game, R.asset(App.game, v))}" alt="">` : ico('mountain', 14)}</button>`
+        : kinds[x] === 'color' ? `<input type="color" class="cellpick" data-cellcol="${y},${x}" value="${/^#[0-9a-f]{6}$/i.test(v) ? v : '#ffffff'}" aria-label="Pick a colour for card ${y + 1}">`
+          : kinds[x] === 'icon' ? `<button class="cellpick" data-cellicon="${y},${x}" title="Choose an icon" aria-label="Choose an icon for card ${y + 1}">${Object.hasOwn(ICONS, v) ? ico(v, 16) : ico('star', 14)}</button>` : '';
+      return `<td><div class="pickcell">${pick}<textarea rows="1" data-cell="${y},${x}" aria-label="${esc(c)}, card ${y + 1}">${esc(v)}</textarea></div></td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>${p.rows.length ? '' : '<p class="hint">No cards yet. Add one, or paste rows from Excel or Google Sheets after adding the first.</p>'}`;
+    $$('.cellpick[type=color]', box).forEach((i) => { i.oninput = (e) => { e.stopPropagation(); const [y, x] = i.dataset.cellcol.split(',').map(Number); const t = $(`[data-cell="${y},${x}"]`, box); t.value = i.value; Design.cell(t); }; i.onchange = (e) => e.stopPropagation(); });
+  },
+  cell(t) {
+    const [y, x] = t.dataset.cell.split(',').map(Number), p = Design.p, r = p.rows[y];
+    Design.change(() => { if (x < 0) r.n = C.copies(t.value); else r.v[p.cols[x]] = t.value; }, `cell${r.id}.${x}`);
+    const sw = $(`[data-cellcol="${y},${x}"]`);
+    if (sw && /^#[0-9a-f]{6}$/i.test(t.value)) sw.value = t.value;
+    if (x < 0) Design.lists();
+    Design.draw();
+  },
+  focus(e) {
+    const tr = e.target.closest('tr[data-row]');
+    if (!tr || tr.dataset.row === Design.rid) return;
+    Design.rid = tr.dataset.row;
+    $$('#grid tr.on').forEach((x) => x.classList.remove('on')); tr.classList.add('on');
+    Design.draw();
+  },
+  go(y, x) { const t = $(`#grid [data-cell="${y},${x}"]`); if (t) { t.focus(); t.select(); } },
+  gridKey(e) {
+    if (e.target.dataset.cell == null) return;
+    const [y, x] = e.target.dataset.cell.split(',').map(Number);
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      if (y === Design.p.rows.length - 1 && !e.ctrlKey) Design.addRow();
+      Design.go(y + 1, x);
+    }
+  },
+  paste(e) {
+    const text = e.clipboardData.getData('text/plain');
+    if (e.target.dataset.cell == null || !/[\t]|\n./.test(text)) return;
+    e.preventDefault();
+    const [y0, x0] = e.target.dataset.cell.split(',').map(Number), p = Design.p;
+    // Pasted text is always tab separated; commas are part of the words.
+    const t = text.includes('\t') ? C.parseTable(text) : C.parseTable(text.replace(/\r\n?/g, '\n').split('\n').map((l) => `"${l.replace(/"/g, '""')}"`).join('\n'));
+    Design.change(() => t.forEach((line, dy) => {
+      while (p.rows.length <= y0 + dy) p.rows.push(Make.row());
+      line.forEach((v, dx) => {
+        const x = x0 + dx;
+        if (x < 0) { p.rows[y0 + dy].n = C.copies(v); return; }
+        while (p.cols.length <= x) p.cols.push(Design.newCol());
+        p.rows[y0 + dy].v[p.cols[x]] = v;
+      });
+    }));
+    Design.lists(); Design.grid(); Design.props(); Design.draw(); Design.go(y0, x0);
+  },
+  newCol(name = 'Column') { let n = name, i = 2; while (Design.p.cols.includes(n)) n = `${name} ${i++}`; return n; },
+  addRow() { const r = Make.row(); Design.change(() => Design.p.rows.push(r)); Design.rid = r.id; Design.lists(); Design.grid(); Design.draw(); },
+  renameCol(i, name) {
+    const p = Design.p, a = p.cols[i], b = name.replace(/[{}]/g, '').trim();
+    if (b === a) return;
+    if (!b || p.cols.includes(b)) { App.toast(b ? `There is already a column called “${b}”.` : 'A column needs a name.'); Design.grid(); return; }
+    Design.change(() => {
+      p.cols[i] = b;
+      for (const r of p.rows) { r.v[b] = r.v[a] ?? ''; delete r.v[a]; }
+      for (const s of ['front', 'back']) {
+        p[s].bg = C.renameColumn(p[s].bg, a, b);
+        for (const l of p[s].layers) { for (const k of ['text', 'src', 'icon', 'fill', 'stroke', 'color']) if (k in l) l[k] = C.renameColumn(l[k], a, b); if (l.showIf === a) l.showIf = b; }
+      }
+    });
+    Design.grid(); Design.props(); Design.draw();
+  },
+  async importSheet() {
+    const [f] = await App.pick('.csv,.tsv,.txt,.xlsx');
+    if (!f) return;
+    let t;
+    try { t = /\.xlsx$/i.test(f.name) ? await Design.xlsx(await f.arrayBuffer()) : C.parseTable(await f.text()); } catch { t = null; }
+    if (!t || t.length < 2) { App.dialog('Nothing to import', '<p>The file needs a first line with column names and at least one line below it. Old .xls files have to be saved as .xlsx or CSV first.</p>'); return; }
+    const got = C.tableToRows(t), p = Design.p;
+    const r = await App.dialog(`${got.rows.length} cards found`, `<p>Columns: ${got.cols.map(esc).join(', ')}.</p><p>Replace the ${p.rows.length} cards in “${esc(p.name)}”, or add to them?</p>`, [['Cancel', ''], ['Add', 'add'], ['Replace', 'swap', 'main']]);
+    if (!r.v) return;
+    Design.change(() => {
+      if (r.v === 'swap') { const used = p.cols.filter((c) => Design.colUsed(c) && !got.cols.includes(c)); p.cols = [...got.cols, ...used]; p.rows = got.rows; } else { p.cols.push(...got.cols.filter((c) => !p.cols.includes(c))); p.rows.push(...got.rows); }
+    });
+    Design.rid = got.rows[0].id; App.show();
+    App.toast(`${got.rows.length} cards imported.`);
+  },
+  colUsed(c) { const p = Design.p; return ['front', 'back'].some((s) => [p[s].bg, ...p[s].layers.flatMap((l) => [l.text, l.src, l.icon, l.fill, l.stroke, l.color, `{${l.showIf}}`])].some((x) => C.columnsIn(x).includes(c))); },
+  async xlsx(buf) {
+    const read = await C.unzip(buf), xml = async (n) => { const s = await read(n); return s && new DOMParser().parseFromString(s, 'application/xml'); };
+    const tags = (el, n) => [...(el?.getElementsByTagNameNS('*', n) || [])];
+    const words = (si) => tags(si, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join('');
+    const shared = tags(await xml('xl/sharedStrings.xml'), 'si').map(words);
+    // The first sheet in the workbook's own order, whatever its file is called.
+    const rid = tags(await xml('xl/workbook.xml'), 'sheet')[0]?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    const target = tags(await xml('xl/_rels/workbook.xml.rels'), 'Relationship').find((r) => r.getAttribute('Id') === rid)?.getAttribute('Target') || 'worksheets/sheet1.xml';
+    const doc = await xml(target.startsWith('/') ? target.slice(1) : 'xl/' + target), out = [];
+    for (const row of tags(doc, 'row')) {
+      const line = [];
+      for (const c of tags(row, 'c')) {
+        const col = [...(c.getAttribute('r') || '').replace(/\d/g, '')].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1, v = tags(c, 'v')[0]?.textContent ?? '', type = c.getAttribute('t');
+        line[col < 0 ? line.length : col] = type === 's' ? shared[+v] ?? '' : type === 'inlineStr' ? words(c) : type === 'b' ? (v === '1' ? 'yes' : 'no') : v;
+      }
+      out.push(Array.from(line, (x) => x ?? ''));
+    }
+    while (out.length && out[0].every((x) => x === '')) out.shift();
+    return out;
+  },
+
+  // ---- buttons ----
+  async click(e) {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset, g = App.game, p = Design.p, l = Design.layer, all = () => { Design.lists(); Design.props(); Design.draw(); };
+    if (d.piece) { Design.pid = d.piece; Design.lid = Design.rid = null; Design.zoom = 1; App.show(); return; }
+    if (d.layer) { Design.lid = d.layer; all(); return; }
+    if (d.side) { Design.side = d.side; Design.lid = null; all(); return; }
+    if (d.ins) { Design.insert(d.ins); return; }
+    if (d.add) {
+      const n = Make.layer(d.add), k = Math.min(1, p.w / 63.5);
+      n.w = +(n.w * k).toFixed(1); n.h = +(n.h * k).toFixed(1); n.x = +((p.w - n.w) / 2).toFixed(1); n.y = +((p.h - n.h) / 2).toFixed(1);
+      Design.change(() => p[Design.side].layers.push(n)); Design.lid = n.id; all(); return;
+    }
+    if (d.act) {
+      const a = p[Design.side].layers, i = a.findIndex((x) => x.id === d.id);
+      Design.change(() => { if (d.act === 'up') a.splice(i + 1, 0, a.splice(i, 1)[0]); if (d.act === 'down') a.splice(i - 1, 0, a.splice(i, 1)[0]); if (d.act === 'hide') a[i].hide = !a[i].hide; if (d.act === 'lock') a[i].lock = !a[i].lock; });
+      all(); return;
+    }
+    if (d.duprow) { const i = p.rows.findIndex((r) => r.id === d.duprow), n = { ...structuredClone(p.rows[i]), id: C.uid() }; Design.change(() => p.rows.splice(i + 1, 0, n)); Design.rid = n.id; Design.grid(); all(); return; }
+    if (d.delrow) { const i = p.rows.findIndex((r) => r.id === d.delrow); Design.change(() => p.rows.splice(i, 1)); if (Design.rid === d.delrow) Design.rid = (p.rows[i] || p.rows[i - 1])?.id; Design.grid(); all(); return; }
+    if (d.delcol) { const c = p.cols[d.delcol]; if (p.cols.length === 1) { App.toast('A sheet needs at least one column.'); return; } Design.change(() => { p.cols.splice(d.delcol, 1); p.rows.forEach((r) => delete r.v[c]); [p.front, p.back].forEach((f) => f.layers.forEach((x) => { if (x.showIf === c) x.showIf = ''; })); }); Design.grid(); all(); App.toast(`Column “${c}” deleted. Ctrl+Z brings it back.`); return; }
+    if (d.cellpic || d.cellicon) { const n = d.cellpic ? await App.pickPicture() : await Design.pickIcon(); if (n) { const t = $(`[data-cell="${d.cellpic || d.cellicon}"]`); t.value = n; Design.cell(t); Design.grid(); } return; }
+    const step = (n) => { const i = p.rows.indexOf(Design.row) + n; if (p.rows[i]) { Design.rid = p.rows[i].id; $$('#grid tr[data-row]').forEach((r) => r.classList.toggle('on', r.dataset.row === Design.rid)); $('#grid tr.on')?.scrollIntoView({ block: 'nearest' }); Design.draw(); } };
+    const acts = {
+      prev: () => step(-1), next: () => step(1),
+      zin: () => { Design.zoom = Math.min(8, Design.zoom * 1.25); Design.draw(); }, zout: () => { Design.zoom = Math.max(0.3, Design.zoom / 1.25); Design.draw(); }, zfit: () => { Design.zoom = 1; Design.draw(); },
+      addrow: Design.addRow, import: Design.importSheet,
+      addcol: () => { Design.change(() => p.cols.push(Design.newCol())); Design.grid(); Design.props(); const i = $$('#grid [data-col]').at(-1); i.focus(); i.select(); },
+      csv: () => App.download(`${App.fileName(p.name)}.csv`, '\ufeff' + C.toCSV([['Copies', ...p.cols], ...p.rows.map((r) => [String(r.n), ...p.cols.map((c) => r.v[c] ?? '')])]), 'text/csv'),
+      picture: async () => { const n = await App.pickPicture(); if (n) Design.insert(n); }, icon: async () => { const n = await Design.pickIcon(); if (n) Design.insert(n); }, icontext: async () => { const n = await Design.pickIcon(); if (n) Design.insert(`[${n}]`); },
+      font: async () => { const [f] = await App.pick('.ttf,.otf,.woff,.woff2'); if (!f) return; const name = f.name.replace(/\.\w+$/, ''); if (!g.fonts.some((x) => x.name === name)) { const font = { name, data: (await App.readURL(f)).replace(/^data:[^;,]*/, 'data:font/ttf') }; g.fonts.push(font); await App.loadFont(font); } Design.change(() => { l.font = name; }); Design.props(); Design.draw(); },
+      centre: () => { Design.change(() => { l.x = +((p.w - l.w) / 2).toFixed(2); l.y = +((p.h - l.h) / 2).toFixed(2); }); all(); },
+      fill: () => { Design.change(() => Object.assign(l, { x: -3, y: -3, w: p.w + 6, h: p.h + 6, rot: 0 })); all(); },
+      duplayer: () => { const n = { ...l, id: C.uid(), name: l.name + ' copy', x: l.x + 2, y: l.y + 2 }; Design.change(() => p[Design.side].layers.push(n)); Design.lid = n.id; all(); },
+      dellayer: () => { Design.change(() => { p[Design.side].layers = p[Design.side].layers.filter((x) => x !== l); }); Design.lid = null; all(); },
+      copyside: () => { const to = Design.side === 'front' ? 'back' : 'front'; Design.change(() => { p[to] = structuredClone(p[Design.side]); p[to].layers.forEach((x) => { x.id = C.uid(); }); }); Design.side = to; all(); },
+      copypiece: () => { const n = structuredClone(p); n.id = C.uid(); n.name += ' copy'; n.rows.forEach((r) => { r.id = C.uid(); }); [n.front, n.back].forEach((f) => f.layers.forEach((x) => { x.id = C.uid(); })); Design.change(() => g.pieces.push(n)); Design.pid = n.id; App.show(); },
+      delpiece: () => { Design.change(() => { g.pieces = g.pieces.filter((x) => x !== p); }); Design.pid = null; App.show(); App.toast(`“${p.name}” deleted. Ctrl+Z brings it back.`); },
+      addpiece: async () => {
+        const r = await App.dialog('Add a piece', `<label>What is it?<select name="k">${Object.keys(Make.KINDS).map((k) => `<option value="${esc(k)}">${esc(k.replace('|', ', '))}</option>`).join('')}</select></label><label>Name<input name="n" placeholder="Monsters, Coins, Map…"></label><p class="hint">Any size can be changed afterwards.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']]);
+        if (!r.v) return;
+        const n = Make.piece(r.data.n.trim() || r.data.k.split('|')[0], Make.KINDS[r.data.k], Make.KINDS[r.data.k].kind === 'card' ? ['Name', 'Rules'] : ['Name']);
+        Design.change(() => g.pieces.push(n)); Design.pid = n.id; Design.lid = null; Design.side = 'front'; App.show();
+      },
+    };
+    await acts[d.d]?.();
+  },
+  key(e, k) {
+    const l = Design.layer;
+    if (k === 'escape') { Design.lid = null; Design.lists(); Design.props(); Design.draw(); }
+    if (!l) return;
+    const n = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+    if (n && !l.lock) { e.preventDefault(); const s = e.shiftKey ? 5 : 0.5; Design.change(() => { l.x += n[0] * s; l.y += n[1] * s; }, 'nudge' + l.id); Design.draw(); Design.numbers(); }
+    if (k === 'delete' || k === 'backspace') { e.preventDefault(); $('[data-d=dellayer]').click(); }
+    if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); $('[data-d=duplayer]').click(); }
+  },
+};
+window.addEventListener('resize', () => { if (App.game && App.tab === 'design' && Design.p) Design.draw(); });
+</script>
+<script>
+// "Dice & odds": the dice of the game, what they roll together, and the chance to draw a card.
+const Dice = App.views.dice = {
+  did: null, pool: {}, keep: 0, what: 'sum', want: null, draw: { pid: null, col: '', val: '', n: 5, k: 1 },
+  reset() { Object.assign(Dice, { did: null, pool: {}, keep: 0, what: 'sum', want: null, draw: { pid: null, col: '', val: '', n: 5, k: 1 } }); },
+  get d() { return App.game.dice.find((x) => x.id === Dice.did); },
+  show(v) {
+    const g = App.game;
+    if (!Dice.d) Dice.did = g.dice[0]?.id;
+    v.innerHTML = `<section class="panel dicebox"><div class="head"><h2>Dice in this game</h2></div><div class="dlist">${g.dice.map((d) => `<button data-die="${d.id}" class="${d.id === Dice.did ? 'on' : ''}">${R.die(g, d, d.faces.length - 1)}<span>${esc(d.name)}<small>${d.faces.length} sides, ${d.n} in the game</small></span></button>`).join('')}</div>
+      <div class="chips"><span>Add a die with</span>${[4, 6, 8, 10, 12, 20].map((n) => `<button data-new="${n}">${n}</button>`).join('')}<button data-new="other">other…</button><span>sides</span></div><div id="die"></div></section>
+      <section class="panel oddsbox"><h2>What will they roll?</h2><div id="odds"></div><h2>Will I draw it?</h2><div id="draw"></div></section>`;
+    v.onclick = Dice.click; v.oninput = Dice.input; v.onchange = Dice.input;
+    Dice.editor(); Dice.odds(); Dice.drawing();
+  },
+  editor() {
+    const d = Dice.d, g = App.game;
+    if (!d) { $('#die').innerHTML = '<p class="hint">No dice yet. Add one above.</p>'; return; }
+    $('#die').innerHTML = `<div class="two"><label>Name<input data-f="name" value="${esc(d.name)}"></label><label>How many in the game<input type="number" min="0" max="30" data-f="n" value="${d.n}"></label></div>
+      <div class="two"><label>Colour<input type="color" data-f="color" value="${esc(d.color)}"></label><label>Symbols<input type="color" data-f="ink" value="${esc(d.ink)}"></label></div>
+      <h3>Faces</h3><div class="faces">${d.faces.map((f, i) => `<div>${R.die(g, d, i)}<input data-face="${i}" value="${esc(f)}" aria-label="Face ${i + 1}"><button data-iconface="${i}" title="Choose an icon" aria-label="Icon for face ${i + 1}">${ico('star', 13)}</button></div>`).join('')}</div>
+      <p class="hint">Write a number, a word or icons: [sword][sword] is two swords, and leaving it empty makes a blank face.</p>
+      <div class="row"><button data-act="addface">Add a face</button><button data-act="delface" ${d.faces.length < 3 ? 'disabled' : ''}>Remove the last face</button><button data-act="numbers">Number the faces</button><button data-act="copy">Copy die</button><button data-act="del" class="danger">Delete die</button></div>`;
+  },
+  redraw() {
+    const g = App.game, d = Dice.d;
+    $$('.faces .die-svg').forEach((s, i) => { s.outerHTML = R.die(g, d, i); });
+    const b = $(`[data-die="${d.id}"]`); $('.die-svg', b).outerHTML = R.die(g, d, d.faces.length - 1);
+    $('span', b).innerHTML = `${esc(d.name)}<small>${d.faces.length} sides, ${d.n} in the game</small>`;
+    Dice.odds();
+  },
+  symbols: () => [...new Set(App.game.dice.flatMap((d) => d.faces.flatMap((f) => Object.keys(C.readFace(f).sym))))].sort(),
+  count: (d) => Dice.pool[d.id] ?? d.n,
+  odds() {
+    const g = App.game, box = $('#odds'), syms = Dice.symbols();
+    if (Dice.what !== 'sum' && !syms.includes(Dice.what)) Dice.what = 'sum';
+    if (Dice.what === 'sum' && syms.length && !g.dice.some((d) => d.faces.some((f) => C.readFace(f).num))) Dice.what = syms[0];
+    const dice = g.dice.flatMap((d) => Array(Dice.count(d)).fill(d.faces.map((f) => C.faceValue(f, Dice.what))));
+    const { dist, exact } = C.odds(dice, Dice.keep), mean = dist.reduce((a, [v, p]) => a + v * p, 0);
+    if (Dice.want == null || !dist.some(([v]) => v === Dice.want)) Dice.want = dist.find(([v]) => v >= mean - 1e-9)?.[0] ?? null;
+    const least = dist.reduce((a, [v, p]) => a + (v >= Dice.want ? p : 0), 0), pc = (p) => (p > 0 && p < 0.001 ? '<0.1%' : `${(p * 100).toFixed(1)}%`);
+    const max = Math.max(...dist.map(([, p]) => p), 0.0001), W = 560, H = 170, bw = Math.min(44, W / Math.max(1, dist.length)), x0 = (W - bw * dist.length) / 2, every = Math.ceil(30 / bw);
+    const sumText = Dice.what === 'sum' ? 'total' : Dice.what;
+    box.innerHTML = `<div class="pool">${g.dice.map((d) => `<div>${R.die(g, d, d.faces.length - 1)}<button data-pool="-1" data-id="${d.id}" aria-label="One ${esc(d.name)} less">−</button><b>${Dice.count(d)}</b><button data-pool="1" data-id="${d.id}" aria-label="One ${esc(d.name)} more">+</button></div>`).join('')}</div>
+      <div class="two"><label>Count<select data-o="what"><option value="sum">the numbers added up</option>${syms.map((s) => `<option value="${esc(s)}" ${s === Dice.what ? 'selected' : ''}>${esc(s)} symbols</option>`).join('')}</select></label><label>Use<select data-o="keep"><option value="0">all the dice</option>${dice.slice(1).map((_, i) => `<option value="${i + 1}" ${Dice.keep === i + 1 ? 'selected' : ''}>only the best ${i + 1 > 1 ? i + 1 : 'one'}</option>`).join('')}</select></label></div>
+      ${dist.length ? `<p class="big"><b>${pc(least)}</b> chance of ${esc(sumText)} <b>${Dice.want}</b> or more. On average ${mean.toFixed(2)}.${exact ? '' : ' Estimated from 200,000 rolls.'}</p>
+      <svg class="chart" viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="Chance of each result, as a table below">${[0.5, 1].map((k) => `<path d="M0 ${H - k * (H - 22)}H${W}" class="gl"/><text x="0" y="${H - k * (H - 22) - 4}" class="gt">${pc(max * k)}</text>`).join('')}${dist.map(([v, p], i) => { const h = Math.max(1, p / max * (H - 22)), x = x0 + i * bw + 1, w = Math.max(1, bw - 2), r = Math.min(4, w / 2, h); return `<g data-want="${v}" class="${v >= Dice.want ? 'hit' : ''}"><title>${v}: ${pc(p)}</title><rect x="${x0 + i * bw}" y="0" width="${bw}" height="${H + 20}" fill="transparent"/><path class="bar" d="M${x} ${H}V${H - h + r}Q${x} ${H - h} ${x + r} ${H - h}H${x + w - r}Q${x + w} ${H - h} ${x + w} ${H - h + r}V${H}Z"/>${i % every ? '' : `<text x="${x + w / 2}" y="${H + 16}" text-anchor="middle">${v}</text>`}</g>`; }).join('')}<path d="M0 ${H}H${W}" class="ax"/></svg><p class="hint">Click a bar to ask about that result.</p>
+      <details><summary>As a table</summary><table class="plain"><tr><th>Result</th><th>Exactly</th><th>Or more</th></tr>${dist.map(([v, p], i) => `<tr><td>${v}</td><td>${pc(p)}</td><td>${pc(dist.slice(i).reduce((a, x) => a + x[1], 0))}</td></tr>`).join('')}</table></details>` : '<p class="hint">Put at least one die in the roll.</p>'}`;
+  },
+  drawing() {
+    const g = App.game, o = Dice.draw, decks = g.pieces.filter((p) => p.rows.length), p = decks.find((x) => x.id === o.pid) || decks[0];
+    if (!p) { $('#draw').innerHTML = '<p class="hint">Make a deck first.</p>'; return; }
+    o.pid = p.id;
+    if (!p.cols.includes(o.col)) o.col = p.cols[0];
+    const vals = [...new Set(p.rows.map((r) => r.v[o.col] ?? ''))];
+    if (!vals.includes(o.val)) o.val = vals[0];
+    const N = p.rows.reduce((a, r) => a + r.n, 0), K = p.rows.reduce((a, r) => a + (r.v[o.col] === o.val || (o.val === '' && !r.v[o.col]) ? r.n : 0), 0);
+    const opt = (a, s) => a.map((x) => `<option value="${esc(x)}" ${x === s ? 'selected' : ''}>${esc(x || '(empty)')}</option>`).join('');
+    $('#draw').innerHTML = `<div class="sentence">From <select data-w="pid" aria-label="Deck">${decks.map((x) => `<option value="${x.id}" ${x === p ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select> I draw <input type="number" min="1" max="${N}" data-w="n" value="${o.n}" aria-label="Cards drawn"> and want at least <input type="number" min="1" data-w="k" value="${o.k}" aria-label="Wanted"> where <select data-w="col" aria-label="Column">${opt(p.cols, o.col)}</select> is <select data-w="val" aria-label="Value">${opt(vals, o.val)}</select></div><p class="big" id="drawout"></p>`;
+    $('#drawout').innerHTML = `<b>${(C.drawOdds(N, K, o.n, o.k) * 100).toFixed(1)}%</b> chance. ${K} of the ${N} cards fit.`;
+  },
+  input(e) {
+    const t = e.target, s = t.dataset, d = Dice.d, val = t.value;
+    if (s.f) { const v = s.f === 'n' ? (Number.isFinite(t.valueAsNumber) ? C.clamp(Math.round(t.valueAsNumber), 0, 30) : null) : val; if (v == null || d[s.f] === v) return; App.change(() => { d[s.f] = v; }, 'design', `die${d.id}.${s.f}`); Dice.redraw(); }
+    if (s.face && d.faces[s.face] !== val) { App.change(() => { d.faces[s.face] = val; }, 'design', `face${d.id}.${s.face}`); Dice.redraw(); }
+    if (e.type !== 'change') return;
+    if (s.o) { Dice[s.o] = s.o === 'keep' ? +val : val; Dice.want = null; Dice.odds(); }
+    if (s.w) { Dice.draw[s.w] = 'nk'.includes(s.w) ? C.clamp(Math.round(+val) || 1, 1, 9999) : val; Dice.drawing(); }
+  },
+  async click(e) {
+    const bar = e.target.closest('[data-want]');
+    if (bar) { Dice.want = +bar.dataset.want; Dice.odds(); return; }
+    const b = e.target.closest('button');
+    if (!b) return;
+    const s = b.dataset, d = Dice.d, g = App.game;
+    if (s.die) { Dice.did = s.die; App.show(); }
+    if (s.pool) { const x = g.dice.find((q) => q.id === s.id); Dice.pool[x.id] = C.clamp(Dice.count(x) + +s.pool, 0, 20); Dice.keep = 0; Dice.odds(); }
+    if (s.new) {
+      let n = +s.new;
+      if (s.new === 'other') { const r = await App.dialog('A die with any number of sides', '<label>Sides<input type="number" name="n" min="2" max="100" value="3" autofocus></label>', [['Cancel', ''], ['Add', 'ok', 'main']]); if (!r.v) return; n = C.clamp(Math.round(+r.data.n) || 6, 2, 100); }
+      const x = Make.die(`${n}-sided die`, n); App.change(() => g.dice.push(x)); Dice.did = x.id; App.show();
+    }
+    if (s.iconface) { const n = await Design.pickIcon(); if (n) { App.change(() => { const i = +s.iconface, was = d.faces[i]; d.faces[i] = /\]$/.test(was) ? `${was}[${n}]` : `[${n}]`; }); App.show(); } }
+    const acts = {
+      addface: () => { if (d.faces.length < 100) d.faces.push(String(d.faces.length + 1)); }, delface: () => d.faces.pop(), numbers: () => { d.faces = d.faces.map((_, i) => String(i + 1)); },
+      copy: () => { const x = { ...structuredClone(d), id: C.uid(), name: d.name + ' copy' }; g.dice.push(x); Dice.did = x.id; }, del: () => { g.dice = g.dice.filter((x) => x !== d); },
+    };
+    if (acts[s.act]) { App.change(acts[s.act]); App.show(); }
+  },
+};
+</script>
+<script>
+// "Sketch": sticky notes, arrows that stay attached, a pen. Notes can become cards.
+const Sketch = App.views.sketch = {
+  tool: 'move', ink: '#16213d', sel: new Set(), from: null, W: 3000, H: 2000,
+  COLORS: ['#ffe27a', '#ffc2d9', '#bfe6f5', '#cdeec4', '#ffffff'],
+  reset() { Sketch.sel.clear(); Sketch.tool = 'move'; Sketch.from = null; },
+  show(v) {
+    const s = App.game.sketch, tools = [['move', 'Move', 'V'], ['note', 'Note', 'N'], ['arrow', 'Arrow', 'A'], ['pen', 'Pen', 'P'], ['erase', 'Eraser', 'E']];
+    const x = $('.pad', v)?.scrollLeft || 0, y = $('.pad', v)?.scrollTop || 0;
+    Sketch.sel = new Set([...Sketch.sel].filter((i) => s.notes.some((n) => n.id === i)));
+    v.innerHTML = `<div class="bar"><div class="seg">${tools.map(([k, t, h]) => `<button data-tool="${k}" aria-pressed="${Sketch.tool === k}" title="${t} (${h})">${t}</button>`).join('')}</div><label class="inline">Pen<input type="color" id="ink" value="${Sketch.ink}"></label><span class="swatches">${Sketch.COLORS.map((c) => `<button data-color="${c}" style="background:${c}" aria-label="Colour the chosen notes ${c}" title="Colour the chosen notes"></button>`).join('')}</span><button data-s="del" title="Delete the chosen notes (Delete)">Delete</button><span class="sp"></span><span class="hint">Double-click for a new note. Shift-click to choose more than one.</span><button class="main" data-s="cards">Turn notes into cards…</button></div>
+      <div class="pad t-${Sketch.tool}"><div class="paper" style="width:${Sketch.W}px;height:${Sketch.H}px"><svg id="lines" width="${Sketch.W}" height="${Sketch.H}"></svg>${s.notes.map((n) => `<div class="note ${Sketch.sel.has(n.id) ? 'on' : ''} ${Sketch.from === n.id ? 'from' : ''}" data-note="${n.id}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;height:${n.h}px;background:${esc(R.color(n.color, null, '#ffe27a'))}"><div class="grip" title="Drag to move"></div><textarea aria-label="Note" placeholder="First line becomes the name">${esc(n.text)}</textarea><div class="size" title="Drag to resize"></div></div>`).join('')}</div></div>`;
+    Object.assign($('.pad', v), { scrollLeft: x, scrollTop: y });
+    v.onclick = Sketch.click; v.onchange = null;
+    v.oninput = (e) => { if (e.target.id === 'ink') Sketch.ink = e.target.value; const n = Sketch.note(e.target); if (n && e.target.matches('textarea')) App.change(() => { n.text = e.target.value; }, 'design', 'note' + n.id); };
+    $('.paper').onpointerdown = Sketch.down;
+    $('.paper').ondblclick = (e) => { if (Sketch.tool === 'move' && !e.target.closest('.note')) Sketch.add(...Sketch.at(e)); };
+    Sketch.lines();
+  },
+  note: (el) => { const id = el.closest?.('[data-note]')?.dataset.note; return App.game.sketch.notes.find((n) => n.id === id); },
+  at: (e) => { const r = $('.paper').getBoundingClientRect(); return [Math.round(e.clientX - r.left), Math.round(e.clientY - r.top)]; },
+  add(x, y) {
+    const n = { id: C.uid(), x: Math.max(0, x - 95), y: Math.max(0, y - 20), w: 190, h: 120, text: '', color: Sketch.COLORS[0] };
+    App.change(() => App.game.sketch.notes.push(n)); Sketch.tool = 'move'; Sketch.sel = new Set([n.id]); App.show(); $(`[data-note="${n.id}"] textarea`).focus();
+  },
+  lines() {
+    const s = App.game.sketch, by = Object.fromEntries(s.notes.map((n) => [n.id, n]));
+    const edge = (a, b) => { const cx = a.x + a.w / 2, cy = a.y + a.h / 2, dx = b.x + b.w / 2 - cx, dy = b.y + b.h / 2 - cy, k = Math.min((a.w / 2 + 6) / (Math.abs(dx) || 1e-6), (a.h / 2 + 6) / (Math.abs(dy) || 1e-6), 1); return [cx + dx * k, cy + dy * k]; };
+    $('#lines').innerHTML = `<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="#46537a"/></marker></defs>` + s.strokes.map((k) => `<polyline data-del="strokes:${k.id}" points="${k.pts.join(' ')}" stroke="${esc(R.color(k.color, null, '#16213d'))}" class="ink"/>`).join('')
+      + s.links.filter((l) => by[l.a] && by[l.b]).map((l) => { const [x, y] = edge(by[l.a], by[l.b]), [u, w] = edge(by[l.b], by[l.a]); return `<path data-del="links:${l.id}" d="M${x} ${y}L${u} ${w}" class="link" marker-end="url(#tip)"/>`; }).join('');
+  },
+  track(move, up) {
+    const end = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); App.lastKey = ''; up?.(); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  },
+  down(e) {
+    if (e.button) return;
+    const s = App.game.sketch, n = Sketch.note(e.target), [x, y] = Sketch.at(e), t = Sketch.tool, key = 'sk' + C.uid();
+    if (t === 'note' && !n) { e.preventDefault(); Sketch.add(x, y); return; }
+    if (t === 'arrow') {
+      e.preventDefault();
+      if (!n) { Sketch.from = null; } else if (!Sketch.from) Sketch.from = n.id;
+      else { if (Sketch.from !== n.id && !s.links.some((l) => l.a === Sketch.from && l.b === n.id)) { const l = { id: C.uid(), a: Sketch.from, b: n.id }; App.change(() => s.links.push(l)); } Sketch.from = null; }
+      App.show(); return;
+    }
+    if (t === 'pen') {
+      e.preventDefault();
+      const k = { id: C.uid(), color: Sketch.ink, pts: [x, y, x + 0.1, y] };
+      App.change(() => s.strokes.push(k)); Sketch.lines();
+      Sketch.track((ev) => { const [a, b] = Sketch.at(ev), m = k.pts.length; if (Math.hypot(a - k.pts[m - 2], b - k.pts[m - 1]) > 2) { k.pts.push(a, b); $('#lines').querySelector(`[data-del="strokes:${k.id}"]`).setAttribute('points', k.pts.join(' ')); } }, () => App.touch());
+      return;
+    }
+    if (t === 'erase') {
+      e.preventDefault();
+      const rub = (ev) => { const [kind, id] = (document.elementFromPoint(ev.clientX, ev.clientY)?.dataset?.del || '').split(':'); if (id) { App.change(() => { s[kind] = s[kind].filter((q) => q.id !== id); }, 'design', key); Sketch.lines(); } };
+      rub(e); Sketch.track(rub); return;
+    }
+    if (!n) { if (Sketch.sel.size) { Sketch.sel.clear(); $$('.note.on').forEach((q) => q.classList.remove('on')); } return; }
+    if (e.shiftKey) { e.preventDefault(); if (Sketch.sel.has(n.id)) Sketch.sel.delete(n.id); else Sketch.sel.add(n.id); } else if (!Sketch.sel.has(n.id)) Sketch.sel = new Set([n.id]);
+    $$('.note').forEach((q) => q.classList.toggle('on', Sketch.sel.has(q.dataset.note)));
+    const size = e.target.matches('.size');
+    if (!size && !e.target.matches('.grip')) return;
+    e.preventDefault();
+    const moving = size ? [n] : s.notes.filter((q) => Sketch.sel.has(q.id)), was = moving.map((q) => ({ ...q }));
+    Sketch.track((ev) => {
+      const [a, b] = Sketch.at(ev);
+      App.change(() => moving.forEach((q, i) => { if (size) { q.w = Math.max(90, was[i].w + a - x); q.h = Math.max(60, was[i].h + b - y); } else { q.x = C.clamp(was[i].x + a - x, 0, Sketch.W - 60); q.y = C.clamp(was[i].y + b - y, 0, Sketch.H - 40); } }), 'design', key);
+      App.lastAt = Date.now() + 1e6;
+      moving.forEach((q) => Object.assign($(`[data-note="${q.id}"]`).style, { left: q.x + 'px', top: q.y + 'px', width: q.w + 'px', height: q.h + 'px' })); Sketch.lines();
+    });
+  },
+  del() { const s = App.game.sketch; if (!Sketch.sel.size) return; App.change(() => { s.notes = s.notes.filter((n) => !Sketch.sel.has(n.id)); s.links = s.links.filter((l) => !Sketch.sel.has(l.a) && !Sketch.sel.has(l.b)); }); App.show(); },
+  async click(e) {
+    const b = e.target.closest('button'), g = App.game;
+    if (!b) return;
+    if (b.dataset.tool) { Sketch.tool = b.dataset.tool; Sketch.from = null; App.show(); }
+    if (b.dataset.color) { App.change(() => g.sketch.notes.forEach((n) => { if (Sketch.sel.has(n.id)) n.color = b.dataset.color; })); App.show(); }
+    if (b.dataset.s === 'del') Sketch.del();
+    if (b.dataset.s === 'cards') {
+      const notes = g.sketch.notes.filter((n) => n.text.trim() && (!Sketch.sel.size || Sketch.sel.has(n.id)));
+      if (!notes.length) { App.toast('Write something on a note first.'); return; }
+      const decks = g.pieces.filter((p) => p.kind === 'card');
+      const r = await App.dialog(`Turn ${notes.length} ${notes.length === 1 ? 'note' : 'notes'} into cards`, `<label>Put them in<select name="p">${decks.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}<option value="">a new deck</option></select></label><p class="hint">The first line becomes the name, the rest the rules text. The notes stay here.</p>`, [['Cancel', ''], ['Make cards', 'ok', 'main']]);
+      if (!r.v) return;
+      App.change(() => {
+        let p = g.pieces.find((q) => q.id === r.data.p);
+        if (!p) { p = Make.piece('New deck', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], []); g.pieces.push(p); }
+        const text = p.cols.find((c) => /rule|text|effect|description/i.test(c)) || p.cols[1] || (p.cols.push('Rules'), 'Rules');
+        const made = notes.map((n) => { const [a, ...rest] = n.text.trim().split('\n'); return Make.row({ [p.cols[0]]: a.trim(), [text]: rest.join('\n').trim() }); });
+        p.rows.push(...made); Design.pid = p.id; Design.rid = made[0].id; Design.side = 'front';
+      });
+      App.tab = 'design'; App.show(); $('#grid tr.on')?.scrollIntoView({ block: 'center' });
+    }
+  },
+  key(e, k) {
+    const t = { v: 'move', n: 'note', a: 'arrow', p: 'pen', e: 'erase' }[k];
+    if (t && !e.ctrlKey && !e.metaKey) { Sketch.tool = t; Sketch.from = null; App.show(); }
+    if (k === 'delete' || k === 'backspace') Sketch.del();
+  },
+};
+</script>
+<script>
+// "Play": a table with piles, dice, counters and a hand per player. Positions are in mm, from the middle of a piece.
+const Table = App.views.table = {
+  sel: null, z: 1.6, ox: 0, oy: 0, peek: false, side: 'dice', rolling: false, placed: false,
+  reset() { Object.assign(Table, { sel: null, peek: false, rolling: false, placed: false }); },
+  get t() { return App.game.table; },
+  get item() { return Table.t.items.find((i) => i.id === Table.sel); },
+  piece: (id) => App.game.pieces.find((p) => p.id === id),
+  die: (id) => App.game.dice.find((d) => d.id === id),
+  row: (c) => Table.piece(c.p)?.rows.find((r) => r.id === c.r),
+  change(fn, key) { App.change(fn, 'table', key); },
+
+  // Everything ready to start: decks shuffled face down, boards in the middle, dice beside them.
+  fresh(players = [{ name: 'Player 1', hand: [] }, { name: 'Player 2', hand: [] }]) {
+    const g = App.game, items = [], cards = (p) => p.rows.flatMap((r) => Array.from({ length: r.n }, () => ({ p: p.id, r: r.id, up: p.kind !== 'card' })));
+    const boards = g.pieces.filter((p) => p.kind === 'board'), rest = g.pieces.filter((p) => p.kind !== 'board');
+    let y = 0, bottom = 0;
+    for (const p of boards) for (const c of cards(p)) { items.push({ id: C.uid(), t: 'stack', x: 0, y: y + p.h / 2, rot: 0, lock: true, cards: [c] }); y += p.h + 8; bottom = y; }
+    const total = rest.reduce((a, p) => a + p.w + 14, -14);
+    let x = -total / 2;
+    const tall = Math.max(0, ...rest.map((p) => p.h));
+    for (const p of rest) { const c = cards(p); if (c.length) items.push({ id: C.uid(), t: 'stack', x: x + p.w / 2, y: bottom + tall / 2, rot: 0, cards: p.kind === 'token' ? c : C.shuffle(c) }); x += p.w + 14; }
+    const dice = g.dice.flatMap((d) => Array.from({ length: d.n }, () => d));
+    dice.forEach((d, i) => items.push({ id: C.uid(), t: 'die', d: d.id, f: Math.floor(C.random() * d.faces.length), x: (i % 10 - (Math.min(10, dice.length) - 1) / 2) * 24, y: bottom + tall + 24 + Math.floor(i / 10) * 24, rot: 0 }));
+    return { items, players: players.map((p) => ({ name: p.name, hand: [] })), seat: 0, log: [] };
+  },
+  // Cards or dice deleted in the editor also leave the table.
+  tidy() {
+    const t = Table.t, ok = (c) => Table.row(c);
+    t.players.forEach((p) => { p.hand = p.hand.filter(ok); });
+    t.items.forEach((i) => { if (i.t === 'stack') i.cards = i.cards.filter(ok); if (i.t === 'die') { const d = Table.die(i.d); if (d) i.f = Math.min(i.f, d.faces.length - 1); else i.gone = true; } });
+    t.items = t.items.filter((i) => !i.gone && (i.t !== 'stack' || i.cards.length));
+    if (t.seat >= t.players.length) t.seat = 0;
+  },
+  show(v) {
+    if (!App.game.table) { App.game.table = Table.fresh(); App.touch(); }
+    Table.tidy();
+    v.innerHTML = `<section class="felt" id="felt"><div id="world"></div><div class="tools" id="tools"></div><div class="zoom"><button data-t="zout" aria-label="Zoom out">−</button><button data-t="fit">Fit</button><button data-t="zin" aria-label="Zoom in">+</button></div></section>
+      <aside class="right play"><button class="main wide" data-t="rollall">${ico('die')} Roll the dice</button><div id="result" role="status"></div>
+      <div class="row"><button data-t="counter">Add counter</button><button data-t="add">Add piece or die…</button></div>
+      <details id="rules" ${Table.rulesOpen ? 'open' : ''}><summary>Rules</summary><textarea id="rulestext" rows="14" placeholder="Write the rules here, so everyone at the table can read them.">${esc(App.game.rules)}</textarea></details>
+      <h2>What happened</h2><ol id="log"></ol>
+      <div class="row"><button data-t="savesetup" title="Start every game with the table as it is now">Keep as start position</button><button data-t="restart" class="danger">Start again</button></div></aside>
+      <section class="hand" id="hand"></section>`;
+    v.onclick = Table.click; v.onchange = null;
+    v.oninput = (e) => {
+      if (e.target.id === 'rulestext') App.change(() => { App.game.rules = e.target.value; }, 'design', 'rules');
+      if (e.target.dataset.pname) Table.change(() => { Table.t.players[Table.t.seat].name = e.target.value; }, 'pname');
+      if (e.target.dataset.cname) { const i = Table.item; Table.change(() => { i.label = e.target.value; }, 'cname'); $(`[data-item="${i.id}"] span`).textContent = i.label; }
+    };
+    $('#rules').ontoggle = (e) => { Table.rulesOpen = e.target.open; };
+    const f = $('#felt');
+    f.onpointerdown = Table.down;
+    f.ondblclick = (e) => { const i = Table.byEl(e.target); if (!i) return; if (i.t === 'die') Table.roll([i]); else if (i.t === 'stack') Table.flip(i); };
+    f.addEventListener('wheel', (e) => { e.preventDefault(); const r = f.getBoundingClientRect(); Table.zoom(Math.exp(-e.deltaY * 0.0012), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    $('#hand').onpointerdown = Table.handDown;
+    if (!Table.placed) { Table.fit(); Table.placed = true; }
+    Table.draw();
+  },
+  byEl: (el) => { const id = el.closest?.('[data-item]')?.dataset.item; return Table.t.items.find((i) => i.id === id); },
+  size(i) { if (i.t === 'stack') { const p = Table.piece(i.cards[0].p); return [p.w, p.h]; } return i.t === 'die' ? [19, 19] : [34, 24]; },
+
+  face(c, w) {
+    const p = Table.piece(c.p), r = Table.row(c);
+    return `<div class="pc ${p.shape}" style="width:${w ?? p.w}px;height:${(w ?? p.w) * p.h / p.w}px;${p.shape === 'rect' ? `border-radius:${p.radius * (w ?? p.w) / p.w}px` : ''}">${R.face(App.game, p, r, c.up ? 'front' : 'back')}</div>`;
+  },
+  html(i) {
+    const on = i.id === Table.sel ? ' on' : '';
+    let body, depth = 0;
+    if (i.t === 'stack') {
+      const n = i.cards.length;
+      depth = Math.min(3, Math.ceil((n - 1) / 6)) * 0.6;
+      body = Table.face(i.cards.at(-1)) + (n > 1 ? `<div class="grip" style="transform:rotate(${-i.rot}deg)" title="Drag here to move the whole pile">${n}</div>` : '');
+    } else if (i.t === 'die') body = `<div class="dc ${i.hold ? 'hold' : ''}">${R.die(App.game, Table.die(i.d), i.f)}</div>`;
+    else body = `<div class="ct"><span>${esc(i.label)}</span><div><button data-count="-1" aria-label="Less">−</button><b>${i.value}</b><button data-count="1" aria-label="More">+</button></div></div>`;
+    return `<div class="it ${i.t}${on}" data-item="${i.id}" style="${Table.pos(i)};--d:${depth}px">${body}</div>`;
+  },
+  pos(i) { const [w, h] = Table.size(i); return `transform:translate(${i.x - w / 2}px,${i.y - h / 2}px) rotate(${i.rot}deg);width:${w}px;height:${h}px`; },
+  place() { $('#world').style.transform = `translate(${Table.ox}px,${Table.oy}px) scale(${Table.z})`; },
+  draw() { $('#world').innerHTML = Table.t.items.map(Table.html).join(''); Table.place(); Table.tools(); Table.hand(); Table.log(); },
+  zoom(k, x, y) { const f = $('#felt'); x ??= f.clientWidth / 2; y ??= f.clientHeight / 2; const z = C.clamp(Table.z * k, 0.25, 8); k = z / Table.z; Table.ox = x - (x - Table.ox) * k; Table.oy = y - (y - Table.oy) * k; Table.z = z; Table.place(); },
+  fit() {
+    const f = $('#felt'), b = [1e9, 1e9, -1e9, -1e9];
+    for (const i of Table.t.items) { const [w, h] = Table.size(i), r = i.rot % 180 ? Math.max(w, h) / 2 : 0; b[0] = Math.min(b[0], i.x - (r || w / 2)); b[1] = Math.min(b[1], i.y - (r || h / 2)); b[2] = Math.max(b[2], i.x + (r || w / 2)); b[3] = Math.max(b[3], i.y + (r || h / 2)); }
+    if (b[0] > b[2]) b.splice(0, 4, -100, -60, 100, 60);
+    Table.z = C.clamp(Math.min((f.clientWidth - 60) / (b[2] - b[0]), (f.clientHeight - 130) / (b[3] - b[1])), 0.25, 2.6);
+    Table.ox = f.clientWidth / 2 - (b[0] + b[2]) / 2 * Table.z; Table.oy = (f.clientHeight + 50) / 2 - (b[1] + b[3]) / 2 * Table.z; Table.place();
+  },
+  say(s) { Table.t.log.unshift(s); Table.t.log.length = Math.min(60, Table.t.log.length); },
+  who: () => Table.t.players[Table.t.seat].name || `Player ${Table.t.seat + 1}`,
+  name: (c) => (c.up ? Table.row(c).v[Table.piece(c.p).cols[0]] || 'a card' : 'a card'),
+  log() { $('#log').innerHTML = Table.t.log.map((l) => `<li>${esc(l)}</li>`).join('') || '<li class="hint">Rolls and draws show up here.</li>'; },
+
+  tools() {
+    const i = Table.item, box = $('#tools');
+    if (!i) { box.innerHTML = '<span class="hint">Click a pile, a die or a counter to see what you can do with it. Drag the empty table to move around, scroll to zoom.</span>'; return; }
+    const b = (t, n, k, more = '') => `<button data-t="${t}" ${more}>${n}${k ? ` <kbd>${k}</kbd>` : ''}</button>`;
+    if (i.t === 'stack') {
+      const many = i.cards.length > 1, p = Table.piece(i.cards[0].p);
+      box.innerHTML = `<b>${esc(p.name)}</b>` + b('draw', many ? 'Draw one' : 'Take in hand', 'D') + b('flip', many ? 'Turn pile over' : 'Turn over', 'F') + (many ? b('open', 'Turn up the top card', 'O') + b('shuffle', 'Shuffle', 'S') + b('deal', 'Deal…') + b('search', 'Look through…') : '') + b('rotate', 'Rotate', 'R') + b('gather', 'Gather all here', '', 'title="Brings back every card of this deck, from the table and from hands"') + b('lock', i.lock ? 'Unlock' : 'Lock in place') + b('remove', 'Remove', 'Del');
+    } else if (i.t === 'die') box.innerHTML = `<b>${esc(Table.die(i.d).name)}</b>` + b('roll', 'Roll', 'Space') + b('hold', i.hold ? 'Let go' : 'Hold', 'H', 'title="A held die stays as it is when you roll the dice"') + b('next', 'Next face') + b('remove', 'Remove', 'Del');
+    else box.innerHTML = `<label class="inline">Counter<input data-cname="1" value="${esc(i.label)}" size="12"></label>` + b('zero', 'Set to 0') + b('remove', 'Remove', 'Del');
+  },
+  hand() {
+    const t = Table.t, me = t.players[t.seat];
+    $('#hand').innerHTML = `<div class="seats">${t.players.map((p, i) => `<button data-seat="${i}" aria-pressed="${i === t.seat}">${esc(p.name || `Player ${i + 1}`)} <small>${p.hand.length}</small></button>`).join('')}${t.players.length < 8 ? '<button data-t="addplayer" title="Add a player">+ Player</button>' : ''}<span class="sp"></span><input data-pname="1" value="${esc(me.name)}" aria-label="Name of this player" size="12"><button data-t="peek">${Table.peek ? 'Hide hand' : 'Show hand'}</button>${t.players.length > 1 ? '<button data-t="delplayer">Remove player</button>' : ''}</div>
+      <div class="fan" id="fan">${me.hand.map((c, i) => `<div class="hc" data-hc="${i}" title="${Table.peek ? 'Drag to the table to play it' : ''}">${Table.face({ ...c, up: Table.peek }, Math.min(84, 112 * Table.piece(c.p).w / Table.piece(c.p).h))}</div>`).join('') || `<p class="hint">${esc(me.name)} has no cards. Drag cards here, or choose a pile and press “Draw one”.</p>`}</div>`;
+  },
+
+  // ---- moving things ----
+  world(e) { const r = $('#felt').getBoundingClientRect(); return [(e.clientX - r.left - Table.ox) / Table.z, (e.clientY - r.top - Table.oy) / Table.z]; },
+  over: (e, s) => { const r = $(s).getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; },
+  select(id) { if (Table.sel === id) return; Table.sel = id; $$('#world .it').forEach((x) => x.classList.toggle('on', x.dataset.item === id)); Table.tools(); },
+  down(e) {
+    if (e.button > 1 || e.target.closest('.tools, .zoom, button')) { const i = Table.byEl(e.target); if (i) Table.select(i.id); return; }
+    document.activeElement?.blur();
+    let i = Table.byEl(e.target);
+    const [x, y] = Table.world(e), cx = e.clientX, cy = e.clientY, whole = !!e.target.closest('.grip');
+    Table.select(i?.id ?? null);
+    let live = false, pan = !i || i.lock, ox = Table.ox, oy = Table.oy, dx, dy, el;
+    const move = (ev) => {
+      if (!live && Math.hypot(ev.clientX - cx, ev.clientY - cy) < 5) return;
+      if (pan) { live = true; Table.ox = ox + ev.clientX - cx; Table.oy = oy + ev.clientY - cy; Table.place(); return; }
+      const [a, b] = Table.world(ev);
+      if (!live) {
+        live = true;
+        Table.change(() => {
+          const t = Table.t;
+          if (i.t === 'stack' && i.cards.length > 1 && !whole) { const n = { ...i, id: C.uid(), cards: [i.cards.pop()] }; t.items.push(n); i = n; } else { t.items = t.items.filter((q) => q !== i); if (Table.isBoard(i)) t.items.unshift(i); else t.items.push(i); }
+        });
+        Table.sel = i.id; dx = i.x - x; dy = i.y - y;
+        Table.draw(); el = $(`[data-item="${i.id}"]`); el.classList.add('drag');
+      }
+      i.x = a + dx; i.y = b + dy; el.style.cssText = Table.pos(i);
+      $('#hand').classList.toggle('drop', i.t === 'stack' && Table.over(ev, '#hand'));
+    };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      $('#hand').classList.remove('drop');
+      if (!live || pan) return;
+      if (i.t === 'stack' && Table.over(ev, '#hand')) { Table.t.items = Table.t.items.filter((q) => q !== i); Table.me().hand.push(...i.cards.map((c) => ({ ...c, up: true }))); Table.sel = null; Table.say(`${Table.who()} takes ${i.cards.length === 1 ? 'a card' : i.cards.length + ' cards'} in hand`); } else Table.join(i);
+      App.touch(); Table.draw();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  },
+  me: () => Table.t.players[Table.t.seat],
+  isBoard: (i) => i.t === 'stack' && Table.piece(i.cards[0].p).kind === 'board',
+  // Dropped on a pile of the same kind: goes on top.
+  join(i) {
+    if (i.t !== 'stack' || Table.isBoard(i)) return;
+    const p = Table.piece(i.cards[0].p), near = Math.min(p.w, p.h) * 0.35;
+    const on = Table.t.items.filter((q) => q !== i && q.t === 'stack' && !q.lock && q.cards[0].p === p.id && Math.hypot(q.x - i.x, q.y - i.y) < near).at(-1);
+    if (!on) return;
+    on.cards.push(...i.cards); Table.t.items = Table.t.items.filter((q) => q !== i && q !== on); Table.t.items.push(on); Table.sel = on.id;
+  },
+  handDown(e) {
+    const h = e.target.closest('[data-hc]');
+    if (!h || e.button) return;
+    e.preventDefault();
+    const n = +h.dataset.hc, cx = e.clientX, cy = e.clientY, r = h.getBoundingClientRect();
+    let ghost;
+    const move = (ev) => {
+      if (!ghost && Math.hypot(ev.clientX - cx, ev.clientY - cy) < 5) return;
+      if (!ghost) { ghost = h.cloneNode(true); ghost.className = 'ghost'; document.body.append(ghost); h.style.opacity = 0.25; }
+      ghost.style.transform = `translate(${r.left + ev.clientX - cx}px,${r.top + ev.clientY - cy}px)`;
+    };
+    const up = (ev) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (!ghost) return;
+      ghost.remove(); h.style.opacity = '';
+      const me = Table.me();
+      if (Table.over(ev, '#felt')) {
+        const [x, y] = Table.world(ev);
+        Table.change(() => { const [c] = me.hand.splice(n, 1), i = { id: C.uid(), t: 'stack', x, y, rot: 0, cards: [{ ...c, up: Table.peek }] }; Table.t.items.push(i); Table.sel = i.id; Table.join(i); Table.say(`${Table.who()} plays ${Table.name({ ...c, up: Table.peek })}`); });
+      } else if (Table.over(ev, '#hand')) { // moved to another place in the hand
+        const to = $$('#fan .hc').filter((q, k) => k !== n && q.getBoundingClientRect().left + 40 < ev.clientX).length;
+        Table.change(() => me.hand.splice(to, 0, me.hand.splice(n, 1)[0]));
+      }
+      Table.draw();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  },
+  flip(i) { Table.change(() => { i.cards.reverse(); i.cards.forEach((c) => { c.up = !c.up; }); }); Table.draw(); },
+
+  // ---- dice ----
+  async roll(dice) {
+    if (Table.rolling || !dice.length) return;
+    Table.rolling = true;
+    const t = Table.t, g = App.game, end = new Map(dice.map((i) => [i.id, Math.floor(C.random() * Table.die(i.d).faces.length)]));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      for (let k = 0; k < 7; k++) {
+        for (const i of dice) { const el = $(`[data-item="${i.id}"] .dc`); if (el) { const d = Table.die(i.d); el.innerHTML = R.die(g, d, Math.floor(Math.random() * d.faces.length)); el.style.transform = `rotate(${(Math.random() - 0.5) * 70}deg)`; } }
+        await new Promise((ok) => setTimeout(ok, 65));
+      }
+    }
+    Table.rolling = false;
+    if (App.game !== g || g.table !== t) return; // left or undone while rolling
+    Table.change(() => { dice.forEach((i) => { i.f = end.get(i.id); }); Table.say(`${Table.who()} rolls ${Table.sum(dice)}`); });
+    if (App.tab === 'table') Table.draw();
+    const all = t.items.filter((i) => i.t === 'die');
+    if ($('#result')) $('#result').textContent = all.length > dice.length && dice.length > 1 ? `${Table.sum(dice)}. All dice: ${Table.sum(all)}` : Table.sum(dice);
+  },
+  sum(dice) {
+    let n = 0, nums = 0; const sym = {}, words = [];
+    for (const i of dice) {
+      const f = Table.die(i.d).faces[i.f], v = C.readFace(f), icons = Object.entries(v.sym);
+      icons.forEach(([k, c]) => { sym[k] = (sym[k] || 0) + c; });
+      if (/^\s*[+-]?\d+\s*$/.test(f.replace(/\d*\s*\[[^\]]*\]/g, ''))) { n += v.num; nums++; } else if (!icons.length) words.push(f.trim() || 'blank');
+    }
+    return [nums ? String(n) : '', ...Object.entries(sym).map(([k, c]) => `${c} ${k}`), ...words].filter(Boolean).join(', ');
+  },
+
+  async click(e) {
+    const c = e.target.closest('[data-count]');
+    if (c) { const i = Table.byEl(c); Table.change(() => { i.value += +c.dataset.count; }, 'count' + i.id); Table.draw(); return; }
+    const s = e.target.closest('[data-seat]');
+    if (s) { if (+s.dataset.seat !== Table.t.seat) { Table.change(() => { Table.t.seat = +s.dataset.seat; }); Table.peek = false; Table.hand(); } return; }
+    const b = e.target.closest('[data-t]');
+    if (b) await Table.act(b.dataset.t);
+  },
+  async act(a) {
+    const t = Table.t, g = App.game, i = Table.item, again = () => { if (App.tab === 'table') Table.draw(); }, stack = i?.t === 'stack' ? i : null, die = i?.t === 'die' ? i : null;
+    const drop = () => { t.items = t.items.filter((q) => q !== i); Table.sel = null; };
+    const acts = {
+      zin: () => Table.zoom(1.25), zout: () => Table.zoom(0.8), fit: Table.fit,
+      rollall: () => { const d = t.items.filter((q) => q.t === 'die' && !q.hold); if (d.length) return Table.roll(d); App.toast(t.items.some((q) => q.t === 'die') ? 'Every die is held. Let one go first.' : 'There are no dice on the table. Use “Add piece or die”.'); },
+      roll: () => die && Table.roll([die]),
+      hold: () => { if (die) { Table.change(() => { die.hold = !die.hold; }); again(); } },
+      next: () => { if (die) { Table.change(() => { die.f = (die.f + 1) % Table.die(die.d).faces.length; }); again(); } },
+      flip: () => stack && Table.flip(stack),
+      open: () => { if (stack) { Table.change(() => { const c = stack.cards.at(-1); c.up = !c.up; if (c.up) Table.say(`${Table.who()} turns up ${Table.name(c)}`); }); again(); } },
+      shuffle: () => { if (stack) { Table.change(() => { C.shuffle(stack.cards); Table.say(`${Table.who()} shuffles ${Table.piece(stack.cards[0].p).name}`); }); again(); App.toast('Shuffled.'); } },
+      rotate: () => { if (stack) { Table.change(() => { stack.rot = (stack.rot + 90) % 360; }); again(); } },
+      lock: () => { Table.change(() => { i.lock = !i.lock; }); again(); },
+      draw: () => { if (stack) { Table.change(() => { Table.me().hand.push({ ...stack.cards.pop(), up: true }); if (!stack.cards.length) drop(); Table.say(`${Table.who()} draws a card`); }); again(); } },
+      deal: async () => {
+        const r = await App.dialog('Deal cards', `<label>Cards to each of the ${t.players.length} players<input type="number" name="n" min="1" value="5" autofocus></label>`, [['Cancel', ''], ['Deal', 'ok', 'main']]);
+        const n = Math.round(+r.data.n);
+        if (!r.v || !(n > 0)) return;
+        const need = n * t.players.length;
+        Table.change(() => { for (let k = 0; k < need && stack.cards.length; k++) t.players[k % t.players.length].hand.push({ ...stack.cards.pop(), up: true }); if (!stack.cards.length) drop(); Table.say(`${n} cards dealt to everyone`); }); again();
+      },
+      search: async () => {
+        let n = null;
+        await App.dialog(`${Table.piece(stack.cards[0].p).name}: ${stack.cards.length} cards, top first`, `<p class="hint">Click a card to take it out and lay it next to the pile.</p><div class="search">${stack.cards.map((c, k) => `<button type="button" data-k="${k}" aria-label="${esc(Table.name({ ...c, up: true }))}">${Table.face({ ...c, up: true }, 110)}</button>`).reverse().join('')}</div>`, [['Close', '']], (d) => { d.classList.add('wide'); d.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { n = +b.dataset.k; d.close(); } }); });
+        if (n == null) return;
+        Table.change(() => { const [c] = stack.cards.splice(n, 1); t.items.push({ id: C.uid(), t: 'stack', x: stack.x + Table.piece(c.p).w + 6, y: stack.y, rot: 0, cards: [{ ...c, up: true }] }); if (!stack.cards.length) drop(); Table.say(`${Table.who()} takes a card out of the pile`); }); again();
+      },
+      gather: () => {
+        const pid = stack.cards[0].p, up = stack.cards.at(-1).up;
+        Table.change(() => {
+          const got = [];
+          t.items = t.items.filter((q) => { if (q === stack || q.t !== 'stack' || q.cards[0].p !== pid) return true; got.push(...q.cards); return false; });
+          t.players.forEach((p) => { got.push(...p.hand.filter((c) => c.p === pid)); p.hand = p.hand.filter((c) => c.p !== pid); });
+          stack.cards.push(...got); stack.cards.forEach((c) => { c.up = up; });
+          Table.say(`${Table.who()} gathers all of ${Table.piece(pid).name}`);
+        }); again();
+      },
+      remove: () => { if (i) { Table.change(drop); again(); } },
+      zero: () => { Table.change(() => { i.value = 0; }); again(); },
+      counter: () => { const [x, y] = Table.middle(); const n = { id: C.uid(), t: 'counter', x, y, rot: 0, label: `${Table.who()}`, value: 0, color: '#e9b44c' }; Table.change(() => t.items.push(n)); Table.sel = n.id; again(); },
+      add: async () => {
+        const r = await App.dialog('Add to the table', `<label>What?<select name="w">${g.dice.map((d) => `<option value="d:${d.id}">Die: ${esc(d.name)}</option>`).join('')}${g.pieces.map((p) => `<option value="p:${p.id}">All of ${esc(p.name)}</option>`).join('')}</select></label><p class="hint">New kinds of dice and pieces are made on the other pages.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']]);
+        if (!r.v || !r.data.w) return;
+        const [k, id] = r.data.w.split(':'), [x, y] = Table.middle();
+        const n = k === 'd' ? { id: C.uid(), t: 'die', d: id, f: 0, x, y, rot: 0 } : { id: C.uid(), t: 'stack', x, y, rot: 0, cards: Table.piece(id).rows.flatMap((q) => Array.from({ length: q.n }, () => ({ p: id, r: q.id, up: Table.piece(id).kind !== 'card' }))) };
+        if (n.cards && !n.cards.length) { App.toast('That piece has no cards in its sheet.'); return; }
+        Table.change(() => t.items.push(n)); Table.sel = n.id; again();
+      },
+      peek: () => { Table.peek = !Table.peek; Table.hand(); },
+      addplayer: () => { Table.change(() => t.players.push({ name: `Player ${t.players.length + 1}`, hand: [] })); Table.hand(); },
+      delplayer: () => { const p = Table.me(); if (p.hand.length) { App.toast('This player still holds cards. Play or gather them first.'); return; } Table.change(() => { t.players.splice(t.seat, 1); t.seat = 0; }); Table.peek = false; Table.hand(); },
+      savesetup: () => { g.setup = structuredClone({ ...t, log: [] }); App.touch(); App.toast('From now on “Start again” brings back the table as it is now, with piles shuffled.'); },
+      restart: async () => {
+        const r = await App.dialog('Start again?', `<p>${g.setup ? 'The table goes back to the start position you kept.' : 'Every deck goes back to one shuffled pile, with the dice below.'} Names of players stay. Ctrl+Z undoes it.</p>`, [['Not now', ''], ...(g.setup ? [['Use a plain new table', 'plain']] : []), ['Start again', 'yes', 'main']]);
+        if (!r.v) return;
+        Table.change(() => {
+          const kept = g.setup && r.v === 'yes';
+          g.table = kept ? structuredClone(g.setup) : Table.fresh(t.players);
+          if (!kept) g.setup = null;
+          else { g.table.players.forEach((p, k) => { if (t.players[k]) p.name = t.players[k].name; }); g.table.items.forEach((q) => { if (q.cards?.length > 1 && !q.cards.at(-1).up) C.shuffle(q.cards); }); }
+        });
+        Table.sel = null; Table.peek = false; Table.placed = false; App.show();
+      },
+    };
+    await acts[a]?.();
+  },
+  middle() { const f = $('#felt'), j = () => (Math.random() - 0.5) * 30; return [(f.clientWidth / 2 - Table.ox) / Table.z + j(), (f.clientHeight / 2 - Table.oy) / Table.z + j()]; },
+  key(e, k) {
+    if (e.ctrlKey || e.metaKey) return;
+    const a = { d: 'draw', f: 'flip', o: 'open', s: 'shuffle', r: 'rotate', h: 'hold', delete: 'remove', backspace: 'remove' }[k];
+    if (k === ' ' && !e.target.closest('button, summary')) { e.preventDefault(); Table.act(Table.item?.t === 'die' ? 'roll' : 'rollall'); }
+    if (k === 'escape') Table.select(null);
+    if (a && Table.item) { e.preventDefault(); Table.act(a); }
+  },
+};
+</script>
+<script>
+// "Print": the pieces of the game at real size on A4 pages, with marks to cut along.
+const PAGE_W = 210, PAGE_H = 297, MARGIN = 5;
+App.views.print = {
+  backs: true,
+  off: new Set(), // pieces the person unticked
+  reset() { App.views.print.backs = true; App.views.print.off.clear(); },
+  show(v) {
+    const g = App.game, P = App.views.print, fits = (p) => !!C.impose(PAGE_W, PAGE_H, MARGIN, p.w, p.h, 0, 0);
+    const pages = g.pieces.filter((p) => !P.off.has(p.id)).flatMap((p) => P.sheets(g, p)), big = g.pieces.filter((p) => !fits(p));
+    const choice = g.pieces.filter(fits).map((p) => `<label class="inline"><input type="checkbox" data-piece="${p.id}" ${P.off.has(p.id) ? '' : 'checked'}>${esc(p.name)}, ${Math.round(p.w)} × ${Math.round(p.h)} mm (${p.rows.reduce((a, r) => a + r.n, 0)})</label>`).join('');
+    const notes = big.map((p) => `<li>“${esc(p.name)}” is ${Math.round(p.w)} × ${Math.round(p.h)} mm, too big for an A4 page, so it is not printed.</li>`).join('');
+    v.innerHTML = `<aside class="left"><h2>Print</h2><button class="main wide" data-print ${pages.length ? '' : 'disabled'}>Print…</button>
+      ${choice}${notes ? `<div id="checks" class="bad"><ul>${notes}</ul></div>` : ''}
+      <label class="inline"><input type="checkbox" data-backs ${P.backs ? 'checked' : ''}>Print the backs too</label>
+      ${P.backs ? '<p class="hint">Print on both sides and choose “flip on long edge”, so that each back lands behind its front.</p>' : ''}
+      ${pages.length ? `<p class="hint">${pages.length === 1 ? '1 page' : `${pages.length} pages`} of A4. In the print window choose A4 and a scale of 100%, so that the pieces come out at their real size.</p>` : ''}</aside>
+      <section class="preview"><div class="pages">${pages.join('') || '<p class="hint">Nothing to print. Tick a piece, or add cards on “Cards & pieces”.</p>'}</div></section>`;
+    v.onclick = (e) => { if (e.target.closest('[data-print]')) window.print(); };
+    v.oninput = null;
+    v.onchange = (e) => {
+      const t = e.target;
+      if (t.matches('[data-backs]')) P.backs = t.checked; else if (t.dataset.piece) P.off[t.checked ? 'delete' : 'add'](t.dataset.piece); else return;
+      P.show(v);
+    };
+  },
+  // The pages of one piece: every copy of every row, in the order of the sheet.
+  sheets(g, p) {
+    const f = C.impose(PAGE_W, PAGE_H, MARGIN, p.w, p.h, 0, 0);
+    if (!f) return [];
+    const all = p.rows.flatMap((r) => Array(r.n).fill(r)), count = Math.ceil(all.length / f.per);
+    const marks = C.cutMarks(f, PAGE_W, PAGE_H).map(([x1, y1, x2, y2]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width=".2"/>`).join('');
+    const sheet = (n, side) => {
+      const back = side === 'back', pieces = all.slice(n * f.per, (n + 1) * f.per).map((row, i) => {
+        // A rectangle is cut by the marks, so its colour runs into the corners; other shapes keep their outline.
+        const face = R.face(g, p, row, side, { square: p.shape === 'rect' }).replace('<svg ', `<svg width="${p.w}" height="${p.h}" `);
+        return `<g transform="matrix(${C.place(f, i, p.w, p.h, back).join(' ')})">${face}</g>`;
+      }).join('');
+      // Marks on the fronts only: cut from that side.
+      return `<div class="sheetwrap"><p>${esc(p.name)}, ${back ? 'backs of page' : 'page'} ${n + 1} of ${count}</p><div class="page"><svg xmlns="http://www.w3.org/2000/svg" width="${PAGE_W}mm" height="${PAGE_H - 0.5}mm" viewBox="0 0 ${PAGE_W} ${PAGE_H - 0.5}">${pieces}${back ? '' : marks}</svg></div></div>`;
+    };
+    return Array.from({ length: count }, (_, n) => (App.views.print.backs ? [sheet(n, 'front'), sheet(n, 'back')] : [sheet(n, 'front')])).flat();
+  },
+};
+</script>
+</body>
+</html>

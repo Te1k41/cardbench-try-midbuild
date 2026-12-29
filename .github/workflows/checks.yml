@@ -1,0 +1,24 @@
+# Runs on every push: installs the project on an empty computer, then runs the commands CONTEXT.md names under "## Test".
+# A red cross on GitHub means that one of them failed; the step that failed says why.
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    # a pull request from this repository was checked at its push already; one from somebody else's copy was not
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: npm ci
+      - run: node --test
+        if: ${{ !cancelled() }}
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: node scripts/check-structure.mjs
+        if: ${{ !cancelled() }}

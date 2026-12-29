@@ -1,0 +1,94 @@
+{
+  "app": {
+    "before": [
+      "node build.js"
+    ],
+    "open": "Cardbench.html"
+  },
+  "sizes": [
+    "desktop"
+  ],
+  "tries": {
+    "play the sample game": [
+      "click \"Try the sample game\"",
+      "see \"Cards & pieces\"",
+      "look \"cards\"",
+      "click \"Play\"",
+      "click \"Roll the dice\"",
+      "wait 1500",
+      "click \"24\"",
+      "click \"Draw one\"",
+      "wait 500",
+      "look \"after a roll and a draw\"",
+      "click \"Dice & odds\"",
+      "see \"What will they roll?\""
+    ],
+    "make my own cards": [
+      "click \"New game\"",
+      "type \"Tide Test\" in \"What is it called?\"",
+      "click \"Make it\"",
+      "type \"Zoë the Ånchor-Keeper of the Very Long Northern Harbour Lights\" in \"Name, card 1\"",
+      "type \"Draw one card. If the tide is out, give one coin to the player on your left.\" in \"Rules, card 1\"",
+      "look \"a long name\"",
+      "click \"Add card\"",
+      "type \"Crème Brûlée\" in \"Name, card 2\"",
+      "see \"2 of 2\"",
+      "look \"an empty rule\""
+    ],
+    "the game is kept": [
+      "click \"New game\"",
+      "type \"Keep Me\" in \"What is it called?\"",
+      "click \"Make it\"",
+      "type \"Still here\" in \"Name, card 1\"",
+      "see \"Saved on this computer\"",
+      "wait 800",
+      "reload",
+      "see \"Still here\""
+    ],
+    "delete asks first": [
+      "click \"Try the sample game\"",
+      "click \"All games\"",
+      "click \"Delete\"",
+      "see \"be undone\"",
+      "look \"the question\"",
+      "click \"Not now\"",
+      "see \"Last Boat In\""
+    ],
+    "print the sample game": [
+      "click \"Try the sample game\"",
+      "click \"Print\"",
+      "see \"8 pages of A4\"",
+      "see \"Catch deck, backs of page 3 of 3\"",
+      "see \"Coins, backs of page 1 of 1\"",
+      "look \"with backs\"",
+      "click \"Print the backs too\"",
+      "see \"4 pages of A4\"",
+      "not see \"backs of page\"",
+      "look \"fronts only\""
+    ],
+    "choose what to print": [
+      "click \"Try the sample game\"",
+      "click \"Print\"",
+      "click \"Coins, 25 × 25 mm (20)\"",
+      "see \"6 pages of A4\"",
+      "not see \"Coins, page\"",
+      "click \"Cards & pieces\"",
+      "click \"Add\"",
+      "choose \"Board, A3, 420 × 297 mm\" in \"What is it?\"",
+      "type \"Sea map\" in \"Monsters, Coins, Map…\"",
+      "press Enter",
+      "see \"Sea map\"",
+      "click \"Print\"",
+      "see \"too big for an A4 page\"",
+      "see \"6 pages of A4\"",
+      "look \"coins off, board too big\"",
+      "click \"Catch deck, 64 × 89 mm (24)\"",
+      "see \"Nothing to print\"",
+      "look \"nothing chosen\""
+    ]
+  },
+  "fine": {
+    "lie under dialog": "the page behind an open question is meant to be covered",
+    "is hard to read: contrast 2.2": "small card previews on the home page; the card is read after opening it"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    "build/",
+    "out/",
+    "coverage/",
+    "vendor/",
+    "*.min.js"
+  ],
+  "plugins": [
+    "eslint",
+    "typescript",
+    "oxc"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "args": "none",
+        "caughtErrors": "none",
+        "vars": "local",
+        "ignoreRestSiblings": true
+      }
+    ],
+    "no-undef": "error"
+  },
+  "globals": {
+    "$": "readonly",
+    "$$": "readonly",
+    "App": "readonly",
+    "C": "readonly",
+    "Design": "readonly",
+    "Dice": "readonly",
+    "ICONS": "readonly",
+    "Make": "readonly",
+    "R": "readonly",
+    "Sketch": "readonly",
+    "Store": "readonly",
+    "Table": "readonly",
+    "esc": "readonly",
+    "ico": "readonly"
+  }
+}

@@ -1,0 +1,77 @@
+// node --test
+const test = require('node:test'), assert = require('node:assert/strict'), C = require('../src/core.js');
+const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} is not ${b}`);
+
+test('a template takes values from the row and shows unknown columns', () => {
+  assert.equal(C.fill('{Name}: {Cost} {Typo} {constructor}', { v: { Name: 'Orc', Cost: '3' } }), 'Orc: 3 {Typo} {constructor}');
+  assert.equal(C.renameColumn('{ Cost } and {Costs}', 'Cost', 'Price'), '{Price} and {Costs}');
+});
+test('CSV: quotes, line breaks in cells, semicolons, tabs, and back again', () => {
+  assert.deepEqual(C.parseTable('a,b\r\n"x, ""y""\nz",2\r\n'), [['a', 'b'], ['x, "y"\nz', '2']]);
+  assert.deepEqual(C.parseTable('a;b\n1,5;2'), [['a', 'b'], ['1,5', '2']]);
+  assert.deepEqual(C.parseTable('a\tb\n1\t'), [['a', 'b'], ['1', '']]);
+  const t = [['a "q"', 'b,c'], ['1\n2', '']];
+  assert.deepEqual(C.parseTable(C.toCSV(t)), t);
+});
+test('rows: Copies is read, double headings stay apart, empty lines go', () => {
+  const r = C.tableToRows([['Name', 'Qty', 'Name'], ['A', '3', 'x'], ['', '', ''], ['B', 'many', 'y']]);
+  assert.deepEqual(r.cols, ['Name', 'Name 2']);
+  assert.deepEqual(r.rows.map((x) => [x.n, x.v]), [[3, { Name: 'A', 'Name 2': 'x' }], [1, { Name: 'B', 'Name 2': 'y' }]]);
+});
+test('dice faces: numbers and symbols', () => {
+  assert.deepEqual(C.readFace('2[sword][coin]'), { num: 0, sym: { sword: 2, coin: 1 } });
+  assert.equal(C.readFace('-1').num, -1);
+  assert.equal(C.faceValue('Miss', 'sum'), 0);
+});
+test('odds of 2d6, of the best 3 of 4d6, and of a big pool', () => {
+  const d6 = [1, 2, 3, 4, 5, 6], at = (o, v) => o.dist.find((x) => x[0] === v)[1];
+  const two = C.odds([d6, d6]);
+  assert.equal(two.dist.length, 11); near(at(two, 7), 6 / 36); near(at(two, 12), 1 / 36);
+  near(at(C.odds([d6, d6, d6, d6], 3), 18), 21 / 1296);
+  near(C.odds(Array(20).fill(d6)).dist.reduce((a, x) => a + x[1], 0), 1);
+  const big = C.odds(Array(12).fill(d6), 2);
+  assert.equal(big.exact, false); near(big.dist.reduce((a, x) => a + x[1], 0), 1, 1e-6);
+});
+test('chance to draw: 4 aces in 52, five cards', () => {
+  near(C.drawOdds(52, 4, 5, 1), 0.341158, 1e-5);
+  near(C.drawOdds(10, 0, 5, 1), 0); near(C.drawOdds(10, 3, 10, 3), 1); near(C.drawOdds(10, 3, 99, 4), 0);
+});
+test('sheets: 9 poker cards on A4 and Letter, backs mirrored, big boards do not fit', () => {
+  for (const [w, h] of [[210, 297], [215.9, 279.4]]) assert.equal(C.impose(w, h, 5, 63.5, 88.9, 0, 0).per, 9);
+  const f = C.impose(210, 297, 5, 63.5, 88.9, 0, 0);
+  near(f.at(0, false).x, f.at(2, true).x); near(f.at(0, false).y, f.at(2, true).y);
+  assert.equal(C.impose(210, 297, 5, 88.9, 63.5, 0, 0).rot, true);
+  assert.equal(C.impose(210, 297, 5, 420, 297, 0, 0), null);
+});
+test('shuffle keeps every card and is even', () => {
+  const seen = [0, 0, 0];
+  for (let i = 0; i < 6000; i++) { const a = C.shuffle([0, 1, 2]); assert.deepEqual([...a].sort(), [0, 1, 2]); seen[a[0]]++; }
+  seen.forEach((n) => assert.ok(n > 1800 && n < 2200, String(seen)));
+});
+test('zip can be opened again', async () => {
+  const read = await C.unzip(C.zip([{ name: 'a/ü.txt', data: new TextEncoder().encode('héllo') }, { name: 'b', data: new Uint8Array(0) }]).buffer);
+  assert.equal(await read('a/ü.txt'), 'héllo'); assert.equal(await read('b'), ''); assert.equal(await read('c'), null);
+});
+test('cut marks: one at every card edge, only in the margin', () => {
+  const f = C.impose(210, 297, 5, 63.5, 88.9, 0, 0), m = C.cutMarks(f, 210, 297);
+  assert.equal(m.length, 16); // 4 edges up and 4 across, a mark at both ends of each
+  const xs = [...new Set(m.filter((l) => l[0] === l[2]).map((l) => +l[0].toFixed(3)))];
+  assert.deepEqual(xs, [9.75, 73.25, 136.75, 200.25]);
+  const right = f.x0 + 3 * f.W, bottom = f.y0 + 3 * f.H;
+  for (const [x1, y1, x2, y2] of m) {
+    const inside = (x, y) => x > f.x0 - 0.5 && x < right + 0.5 && y > f.y0 - 0.5 && y < bottom + 0.5;
+    assert.ok(!inside(x1, y1) && !inside(x2, y2));
+    for (const [x, y] of [[x1, y1], [x2, y2]]) assert.ok(x >= 0 && x <= 210 && y >= 0 && y <= 297);
+  }
+});
+test('backs: every point of a back lands behind the same point of its front, turned pieces too', () => {
+  const on = ([a, b, c, d, e, f], u, v) => [a * u + c * v + e, b * u + d * v + f];
+  for (const [w, h] of [[63.5, 88.9], [88.9, 63.5]]) {
+    const f = C.impose(210, 297, 5, w, h, 0, 0);
+    assert.equal(f.rot, w > h);
+    for (const i of [0, 4, 7]) for (const [u, v] of [[0, 0], [10, 3]]) {
+      const [fx, fy] = on(C.place(f, i, w, h, false), u, v), [bx, by] = on(C.place(f, i, w, h, true), w - u, v);
+      near(fx, 210 - bx); near(fy, by); // the sheet turned over on its long edge
+    }
+  }
+});

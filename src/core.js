@@ -1,0 +1,195 @@
+// Pure helpers: no page, no storage. Tested by test/core.test.js.
+(function (root) {
+  const C = {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  C.uid = () => Math.random().toString(36).slice(2, 10);
+  C.clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  C.esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // "{Cost} coins" + a row -> "3 coins". An unknown column stays visible, so a typo is easy to see.
+  C.fill = (tpl, row) => String(tpl ?? '').replace(/\{([^{}]+)\}/g, (m, k) => (row && own(row.v, k.trim()) ? row.v[k.trim()] : m));
+  C.columnsIn = (tpl) => [...String(tpl ?? '').matchAll(/\{([^{}]+)\}/g)].map((m) => m[1].trim());
+  C.renameColumn = (tpl, a, b) => (typeof tpl === 'string' ? tpl.replace(/\{([^{}]+)\}/g, (m, k) => (k.trim() === a ? `{${b}}` : m)) : tpl);
+
+  C.parseTable = (text) => {
+    text = String(text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const first = text.split('\n')[0];
+    const sep = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+    const rows = [[]];
+    let cell = '', quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c;
+      } else if (c === '"' && cell === '') quoted = true;
+      else if (c === sep) { rows.at(-1).push(cell); cell = ''; } else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]); } else cell += c;
+    }
+    rows.at(-1).push(cell);
+    while (rows.length && rows.at(-1).every((x) => x === '')) rows.pop();
+    return rows;
+  };
+  C.toCSV = (rows) => rows.map((r) => r.map((x) => (/[",\n]/.test(x) ? `"${String(x).replace(/"/g, '""')}"` : x)).join(',')).join('\r\n');
+
+  // First line = headings. A heading called Copies/Count/Qty sets how many of the card are in the deck.
+  C.tableToRows = (table) => {
+    const isCount = (h) => /^(copies|count|qty|quantity)$/i.test(h);
+    const seen = new Set();
+    const heads = (table[0] || []).map((h, i) => {
+      let n = h.replace(/[{}]/g, '').trim() || `Column ${i + 1}`;
+      while (seen.has(n)) n += ' 2';
+      seen.add(n);
+      return n;
+    });
+    return {
+      cols: heads.filter((h) => !isCount(h)),
+      rows: table.slice(1).filter((r) => r.some((x) => x !== '')).map((r) => {
+        const row = { id: C.uid(), n: 1, v: {} };
+        heads.forEach((h, i) => {
+          if (isCount(h)) row.n = C.copies(r[i]); else row.v[h] = r[i] ?? '';
+        });
+        return row;
+      }),
+    };
+  };
+  C.copies = (x) => { const n = parseInt(x, 10); return Number.isFinite(n) ? C.clamp(n, 0, 200) : 1; };
+
+  C.random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
+  C.shuffle = (a, rnd = C.random) => {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+
+  // "2[sword]" is two swords, "[sword][coin]" one of each, "5" the number five.
+  C.readFace = (text) => {
+    const sym = {};
+    const rest = String(text ?? '').replace(/(\d*)\s*\[([a-z0-9-]+)\]/gi, (m, n, s) => { s = s.toLowerCase(); sym[s] = (sym[s] || 0) + (n ? +n : 1); return ' '; }).trim();
+    return { num: /^[+-]?\d+$/.test(rest) ? +rest : 0, sym };
+  };
+  C.faceValue = (text, what) => { const f = C.readFace(text); return what === 'sum' ? f.num : (f.sym[what] || 0); };
+
+  // dice: arrays of face values. keep: how many of the highest count (0 = all).
+  C.odds = (dice, keep = 0, rnd = Math.random) => {
+    const dist = new Map();
+    const add = (m, k, p) => m.set(k, (m.get(k) || 0) + p);
+    let exact = true;
+    if (!dice.length) return { exact, dist: [] };
+    if (!keep || keep >= dice.length) {
+      let cur = new Map([[0, 1]]);
+      for (const d of dice) {
+        const next = new Map();
+        for (const [t, p] of cur) for (const f of d) add(next, t + f, p / d.length);
+        cur = next;
+      }
+      cur.forEach((p, k) => dist.set(k, p));
+    } else {
+      const best = (r) => r.slice().sort((a, b) => b - a).slice(0, keep).reduce((a, b) => a + b, 0);
+      const total = dice.reduce((a, d) => a * d.length, 1);
+      if (total <= 300000) {
+        for (let i = 0; i < total; i++) {
+          let x = i;
+          add(dist, best(dice.map((d) => { const f = d[x % d.length]; x = Math.floor(x / d.length); return f; })), 1 / total);
+        }
+      } else {
+        exact = false;
+        for (let i = 0; i < 200000; i++) add(dist, best(dice.map((d) => d[Math.floor(rnd() * d.length)])), 1 / 200000);
+      }
+    }
+    return { exact, dist: [...dist].sort((a, b) => a[0] - b[0]) };
+  };
+
+  // Chance of at least k hits when drawing n from a deck of N that holds K hits.
+  C.drawOdds = (N, K, n, k) => {
+    n = Math.min(n, N);
+    if (k <= 0) return 1;
+    const lf = [0];
+    for (let i = 1; i <= N; i++) lf[i] = lf[i - 1] + Math.log(i);
+    const ch = (a, b) => (b < 0 || b > a ? -Infinity : lf[a] - lf[b] - lf[a - b]);
+    let p = 0;
+    for (let i = k; i <= Math.min(K, n); i++) p += Math.exp(ch(K, i) + ch(N - K, n - i) - ch(N, n));
+    return Math.min(1, p);
+  };
+
+  // How pieces of w x h mm sit on a page. rot: turned a quarter to fit more. null: does not fit.
+  C.impose = (pageW, pageH, margin, w, h, bleed, gap) => {
+    const fit = (cw, ch) => {
+      const W = cw + 2 * bleed, H = ch + 2 * bleed;
+      const cols = Math.floor((pageW - 2 * margin + gap + 1e-6) / (W + gap));
+      const rows = Math.floor((pageH - 2 * margin + gap + 1e-6) / (H + gap));
+      return { cols, rows, per: Math.max(0, cols) * Math.max(0, rows), cw, ch, W, H, x0: (pageW - cols * W - (cols - 1) * gap) / 2, y0: (pageH - rows * H - (rows - 1) * gap) / 2 };
+    };
+    const a = fit(w, h), b = fit(h, w);
+    const best = b.per > a.per ? { ...b, rot: true } : { ...a, rot: false };
+    if (!best.per) return null;
+    best.at = (i, back) => {
+      let c = i % best.cols;
+      const r = Math.floor(i / best.cols);
+      if (back) c = best.cols - 1 - c; // sheet turned over on its long edge
+      return { x: best.x0 + c * (best.W + gap), y: best.y0 + r * (best.H + gap) };
+    };
+    return best;
+  };
+
+  // How piece i of a w x h face is put on sheet f: an SVG matrix [a, b, c, d, e, f]. Backs turn the other way.
+  C.place = (f, i, w, h, back) => {
+    const { x, y } = f.at(i, back);
+    if (!f.rot) return [1, 0, 0, 1, x, y];
+    return back ? [0, -1, 1, 0, x, y + w] : [0, 1, -1, 0, x + h, y];
+  };
+
+  // Lines to cut along, [x1, y1, x2, y2] in mm: one at every piece edge of a filled sheet f, in the margin only.
+  C.cutMarks = (f, pageW, pageH) => {
+    const out = [], right = pageW - f.x0, bottom = pageH - f.y0, len = Math.max(0, Math.min(4, f.x0 - 1, f.y0 - 1));
+    for (let c = 0; c <= f.cols; c++) { const x = f.x0 + c * f.W; out.push([x, f.y0 - 1 - len, x, f.y0 - 1], [x, bottom + 1, x, bottom + 1 + len]); }
+    for (let r = 0; r <= f.rows; r++) { const y = f.y0 + r * f.H; out.push([f.x0 - 1 - len, y, f.x0 - 1, y], [right + 1, y, right + 1 + len, y]); }
+    return out;
+  };
+
+  // A zip without compression: PNGs are compressed already.
+  C.zip = (files) => {
+    const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+    const crc = (b) => { let c = 0xffffffff; for (const x of b) c = table[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const parts = [], central = [];
+    let off = 0;
+    const head = (sig, len, fill) => { const b = new DataView(new ArrayBuffer(len)); b.setUint32(0, sig, true); fill(b); return new Uint8Array(b.buffer); };
+    for (const f of files) {
+      const name = new TextEncoder().encode(f.name), sum = crc(f.data), n = f.data.length, at = off;
+      const common = (b, o) => { b.setUint16(o, 20, true); b.setUint16(o + 2, 0x800, true); b.setUint16(o + 8, 0x21, true); b.setUint32(o + 10, sum, true); b.setUint32(o + 14, n, true); b.setUint32(o + 18, n, true); b.setUint16(o + 22, name.length, true); };
+      parts.push(head(0x04034b50, 30, (b) => common(b, 4)), name, f.data);
+      off += 30 + name.length + n;
+      central.push(head(0x02014b50, 46, (b) => { b.setUint16(4, 20, true); common(b, 6); b.setUint32(42, at, true); }), name);
+    }
+    const size = central.reduce((a, b) => a + b.length, 0);
+    const end = head(0x06054b50, 22, (b) => { b.setUint16(8, files.length, true); b.setUint16(10, files.length, true); b.setUint32(12, size, true); b.setUint32(16, off, true); });
+    const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+    let p = 0;
+    for (const a of all) { out.set(a, p); p += a.length; }
+    return out;
+  };
+
+  // Opens the zip that an .xlsx file is; gives a reader by file name.
+  C.unzip = async (buf) => {
+    const u = new Uint8Array(buf), d = new DataView(u.buffer, u.byteOffset, u.length);
+    let e = u.length - 22;
+    while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error('not a zip');
+    const files = {};
+    let p = d.getUint32(e + 16, true);
+    for (let i = d.getUint16(e + 10, true); i > 0; i--) {
+      const nl = d.getUint16(p + 28, true), at = d.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u.subarray(p + 46, p + 46 + nl));
+      const start = at + 30 + d.getUint16(at + 26, true) + d.getUint16(at + 28, true);
+      files[name] = { method: d.getUint16(p + 10, true), data: u.subarray(start, start + d.getUint32(p + 20, true)) };
+      p += 46 + nl + d.getUint16(p + 30, true) + d.getUint16(p + 32, true);
+    }
+    return async (name) => {
+      const f = files[name];
+      if (!f) return null;
+      if (!f.method) return new TextDecoder().decode(f.data);
+      return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    };
+  };
+
+  root.C = C;
+  if (typeof module !== 'undefined') module.exports = C;
+})(typeof window === 'undefined' ? globalThis : window);

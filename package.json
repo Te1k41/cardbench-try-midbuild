@@ -1,0 +1,21 @@
+{
+  "name": "midbuild",
+  "version": "1.0.0",
+  "description": "Make a card and dice game, play it on a table on your screen, change it. It runs on your own computer: no account, no internet, nothing to install.",
+  "main": "build.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "lint": "oxlint",
+    "check": "node scripts/check.js --write"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "private": true,
+  "devDependencies": {
+    "oxlint": "^1.100.0"
+  }
+}
