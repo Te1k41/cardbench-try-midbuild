@@ -99,3 +99,12 @@ test('arranging: lining up and equal gaps', () => {
   near(down[2] - (down[0] + a.h), down[1] - (down[2] + c.h));
   assert.deepEqual(C.space([a, b], 'x'), [[0, 0], [0, 0]], 'two have nothing to even out');
 });
+
+test('arranging: snapping takes the nearest line, edge to edge and centre to centre', () => {
+  const lines = C.snapLines(10, [{ x: 20, y: 0, w: 30, h: 5 }], 'x', 100);
+  assert.deepEqual(C.snap(19.4, lines, 1), { v: 20, at: 20 }, 'left edge to left edge');
+  assert.deepEqual(C.snap(10.3, lines, 1), { v: 10, at: 20 }, 'right edge to left edge');
+  assert.deepEqual(C.snap(29.8, lines, 1), { v: 30, at: 35 }, 'centre to centre');
+  assert.deepEqual(C.snap(45.2, lines, 1), { v: 45, at: 50 }, 'centre of the card');
+  assert.deepEqual(C.snap(26, lines, 1), { v: 26, at: null }, 'nothing near');
+});

@@ -93,6 +93,7 @@ const Design = App.views.design = {
     if (!many.length) return;
     e.preventDefault();
     const froms = many.map((a) => ({ ...a })), all = C.union(froms.map(C.bounds)), key = 'drag' + C.uid();
+    const others = p[Design.side].layers.filter((a) => !many.includes(a) && R.shown(a, Design.row)).map(C.bounds);
     const [ha, hb] = hd ? hd.split(',').map(Number) : [];
     const move = (ev) => {
       let [dx, dy] = Design.mm(ev); dx -= x; dy -= y;
@@ -100,9 +101,9 @@ const Design = App.views.design = {
       move.on = true;
       Design.change(() => {
         if (hd) Design.resize(l, froms[0], ha, hb, dx, dy, ev);
-        else if (many.length === 1) Design.moveTo(many[0], froms[0].x + dx, froms[0].y + dy, p, ev.altKey);
         else {
-          const to = { ...all }; Design.moveTo(to, all.x + dx, all.y + dy, p, ev.altKey);
+          // One layer or several: the space they take together is what moves and snaps.
+          const to = { ...all }; Design.moveTo(to, all.x + dx, all.y + dy, p, ev.altKey, others);
           many.forEach((a, i) => { a.x = +(froms[i].x + to.x - all.x).toFixed(2); a.y = +(froms[i].y + to.y - all.y).toFixed(2); });
         }
       }, key);
@@ -137,18 +138,19 @@ const Design = App.views.design = {
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   },
-  moveTo(l, x, y, p, free) {
+  moveTo(box, x, y, p, free, others) {
     const r = (n) => Math.round(n * 2) / 2, near = 5 / Design.k;
     Design.guides = [];
     if (!free) {
       x = r(x); y = r(y);
-      const snap = (v, size, total, name) => {
-        for (const [at, off] of [[total / 2, size / 2], [0, 0], [total, size]]) if (Math.abs(v + off - at) < near) { Design.guides.push({ [name]: at }); return at - off; }
-        return v;
+      const snap = (v, size, axis, total, name) => {
+        const got = C.snap(v, C.snapLines(size, others, axis, total), near);
+        if (got.at != null) Design.guides.push({ [name]: got.at });
+        return got.v;
       };
-      x = snap(x, l.w, p.w, 'v'); y = snap(y, l.h, p.h, 'h');
+      x = snap(x, box.w, 'x', p.w, 'v'); y = snap(y, box.h, 'y', p.h, 'h');
     }
-    l.x = +x.toFixed(2); l.y = +y.toFixed(2);
+    box.x = +x.toFixed(2); box.y = +y.toFixed(2);
   },
   resize(l, o, ha, hb, dx, dy, ev) {
     const a = o.rot * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a);

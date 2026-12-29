@@ -98,6 +98,24 @@ async function main() {
     see('one undo takes back the spacing alone', (await layers()).Name.x === left, await layers());
     await press('z', 90, 2);
     see('a second undo takes back the lining up', JSON.stringify(await layers()) === JSON.stringify(before), await layers());
+
+    // Snapping to another layer: Name is pulled to just off the left edge of Rules.
+    await press('Escape', 27);
+    const grab = [start.Name.x + 2, start.Name.y + start.Name.h / 2], by = start.Rules.x - start.Name.x + 0.6;
+    const pull = async (alt) => {
+      const a = await at(...grab), b = await at(grab[0] + by, grab[1] + 12), mod = alt ? 1 : 0;
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: a[0], y: a[1], button: 'left', buttons: 1, clickCount: 1, modifiers: mod });
+      for (let i = 1; i <= 8; i++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: a[0] + (b[0] - a[0]) * i / 8, y: a[1] + (b[1] - a[1]) * i / 8, button: 'left', buttons: 1, modifiers: mod });
+      await sleep(120);
+      const got = { x: (await layers()).Name.x, guides: await get("document.querySelectorAll('.over .guide').length") };
+      if (!alt) await shot('4-snap');
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: b[0], y: b[1], button: 'left', buttons: 0, clickCount: 1, modifiers: mod });
+      await sleep(120); await press('z', 90, 2);
+      return got;
+    };
+    const snapped = await pull(false), loose = await pull(true);
+    see('a layer jumps into line with another, with a guide line', snapped.x === start.Rules.x && snapped.guides > 0, [snapped, start.Rules.x]);
+    see('holding Alt turns snapping off', loose.x !== start.Rules.x && loose.guides === 0, [loose, start.Rules.x]);
     ws.close();
   } finally {
     child.kill();

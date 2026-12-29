@@ -221,5 +221,19 @@
     return out;
   };
 
+  // Where something of this size may catch, as [line, offset from its own start].
+  C.snapLines = (size, others, axis, total) => {
+    const s = axis === 'x' ? 'w' : 'h';
+    return [[total / 2, size / 2], [0, 0], [total, size], ...others.flatMap((b) => {
+      const a = b[axis], z = a + b[s];
+      return [[a + b[s] / 2, size / 2], [a, 0], [a, size], [z, 0], [z, size]];
+    })];
+  };
+  C.snap = (v, lines, near) => {
+    let best = { v, at: null };
+    for (const [at, off] of lines) { const d = Math.abs(v + off - at); if (d < near) { near = d; best = { v: at - off, at }; } }
+    return best;
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);
