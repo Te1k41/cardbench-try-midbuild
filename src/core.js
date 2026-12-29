@@ -191,5 +191,17 @@
   };
 
   root.C = C;
+  // ---- arranging: the upright space a layer takes, turned or not ----
+  C.bounds = (l) => {
+    const a = (l.rot || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = l.w * c + l.h * s, h = l.w * s + l.h * c;
+    return { x: l.x + (l.w - w) / 2, y: l.y + (l.h - h) / 2, w, h };
+  };
+  C.around = ([ax, ay], [bx, by]) => ({ x: Math.min(ax, bx), y: Math.min(ay, by), w: Math.abs(bx - ax), h: Math.abs(by - ay) });
+  C.within = (box, l) => { const b = C.bounds(l), e = 0.01; return b.x >= box.x - e && b.y >= box.y - e && b.x + b.w <= box.x + box.w + e && b.y + b.h <= box.y + box.h + e; };
+  C.union = (boxes) => {
+    const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+    return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);

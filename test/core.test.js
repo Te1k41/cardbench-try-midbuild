@@ -75,3 +75,13 @@ test('backs: every point of a back lands behind the same point of its front, tur
     }
   }
 });
+
+test('arranging: the space a turned layer takes, and which layers a box holds', () => {
+  const up = C.bounds({ x: 10, y: 10, w: 20, h: 10, rot: 90 });
+  near(up.x, 15); near(up.y, 5); near(up.w, 10); near(up.h, 20);
+  const box = C.around([0, 0], [40, 30]);
+  assert.deepEqual(C.around([40, 30], [0, 0]), box);
+  assert.ok(C.within(box, { x: 5, y: 5, w: 10, h: 10, rot: 0 }));
+  assert.ok(!C.within(box, { x: -3, y: -3, w: 70, h: 95, rot: 0 }), 'a background that sticks out is not picked');
+  assert.deepEqual(C.union([{ x: 1, y: 2, w: 3, h: 4 }, { x: 10, y: 0, w: 5, h: 5 }]), { x: 1, y: 0, w: 14, h: 6 });
+});

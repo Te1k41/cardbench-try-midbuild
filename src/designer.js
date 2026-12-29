@@ -1,10 +1,16 @@
 // "Cards & pieces": the card on a cutting mat, its layers, its settings, and the sheet with one row per card.
 const Design = App.views.design = {
-  pid: null, side: 'front', lid: null, rid: null, zoom: 1,
+  pid: null, side: 'front', ids: [], rid: null, zoom: 1,
+  // The selected layers. `lid` is the one clicked last; setting it selects that one alone.
+  get lid() { return Design.ids.at(-1) ?? null; },
+  set lid(v) { Design.ids = v ? [v] : []; },
   reset() { Object.assign(Design, { pid: null, side: 'front', lid: null, rid: null, zoom: 1 }); },
   get p() { return App.game.pieces.find((x) => x.id === Design.pid); },
   get row() { return Design.p?.rows.find((r) => r.id === Design.rid); },
-  get layer() { return Design.p?.[Design.side].layers.find((l) => l.id === Design.lid); },
+  picked() { return Design.p?.[Design.side].layers.filter((l) => Design.ids.includes(l.id)) || []; },
+  // The one layer that is being edited; none while several are selected.
+  get layer() { const a = Design.picked(); return a.length === 1 ? a[0] : undefined; },
+  toggle(id) { Design.ids = Design.ids.includes(id) ? Design.ids.filter((x) => x !== id) : [...Design.ids, id]; },
   change(fn, key) { App.change(fn, 'design', key); },
 
   show(v) {
@@ -34,7 +40,7 @@ const Design = App.views.design = {
     const g = App.game, p = Design.p, icon = { text: 'book', image: 'mountain', icon: 'star', rect: 'card', ellipse: 'circle' };
     $('#pieces').innerHTML = g.pieces.map((x) => `<li class="${x === p ? 'on' : ''}"><button data-piece="${x.id}"><span>${esc(x.name)}</span><small>${x.rows.reduce((a, r) => a + r.n, 0)}</small></button></li>`).join('');
     const ls = p[Design.side].layers;
-    $('#layers').innerHTML = ls.map((l, i) => `<li class="${l.id === Design.lid ? 'on' : ''} ${l.hide ? 'off' : ''}"><button data-layer="${l.id}">${ico(icon[l.type], 13)}<span>${esc(l.name)}</span></button><button data-act="up" data-id="${l.id}" ${i === ls.length - 1 ? 'disabled' : ''} title="Bring forward" aria-label="Bring ${esc(l.name)} forward">↑</button><button data-act="down" data-id="${l.id}" ${i ? '' : 'disabled'} title="Send back" aria-label="Send ${esc(l.name)} back">↓</button><button data-act="hide" data-id="${l.id}" aria-pressed="${l.hide}" title="${l.hide ? 'Show' : 'Hide'}" aria-label="${l.hide ? 'Show' : 'Hide'} ${esc(l.name)}">${ico('eye', 13)}</button><button data-act="lock" data-id="${l.id}" aria-pressed="${l.lock}" class="${l.lock ? 'is' : ''}" title="${l.lock ? 'Unlock' : 'Lock in place'}" aria-label="${l.lock ? 'Unlock' : 'Lock'} ${esc(l.name)}">${ico('key', 13)}</button></li>`).reverse().join('') || '<li class="hint">This side is empty. Add something above.</li>';
+    $('#layers').innerHTML = ls.map((l, i) => `<li class="${Design.ids.includes(l.id) ? 'on' : ''} ${l.hide ? 'off' : ''}"><button data-layer="${l.id}">${ico(icon[l.type], 13)}<span>${esc(l.name)}</span></button><button data-act="up" data-id="${l.id}" ${i === ls.length - 1 ? 'disabled' : ''} title="Bring forward" aria-label="Bring ${esc(l.name)} forward">↑</button><button data-act="down" data-id="${l.id}" ${i ? '' : 'disabled'} title="Send back" aria-label="Send ${esc(l.name)} back">↓</button><button data-act="hide" data-id="${l.id}" aria-pressed="${l.hide}" title="${l.hide ? 'Show' : 'Hide'}" aria-label="${l.hide ? 'Show' : 'Hide'} ${esc(l.name)}">${ico('eye', 13)}</button><button data-act="lock" data-id="${l.id}" aria-pressed="${l.lock}" class="${l.lock ? 'is' : ''}" title="${l.lock ? 'Unlock' : 'Lock in place'}" aria-label="${l.lock ? 'Unlock' : 'Lock'} ${esc(l.name)}">${ico('key', 13)}</button></li>`).reverse().join('') || '<li class="hint">This side is empty. Add something above.</li>';
   },
 
   // ---- the card on the mat ----
@@ -49,10 +55,10 @@ const Design = App.views.design = {
     const l = Design.layer, inset = Math.min(3, p.w / 10);
     let over = p.shape === 'rect' ? `<rect class="safe" x="${inset}" y="${inset}" width="${p.w - 2 * inset}" height="${p.h - 2 * inset}"/>` : '';
     for (const x of Design.guides || []) over += x.v != null ? `<path class="guide" d="M${x.v} -5V${p.h + 5}"/>` : `<path class="guide" d="M-5 ${x.h}H${p.w + 5}"/>`;
-    if (l) {
-      const h = 5 / k;
-      over += `<g transform="translate(${l.x} ${l.y}) rotate(${l.rot} ${l.w / 2} ${l.h / 2})"><rect class="sel" width="${l.w}" height="${l.h}"/>${l.lock ? '' : [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]].map(([a, b]) => `<rect class="hdl" data-hdl="${a},${b}" x="${a * l.w - h}" y="${b * l.h - h}" width="${2 * h}" height="${2 * h}"/>`).join('')}</g>`;
-    }
+    const h = 5 / k, handles = (x) => [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]].map(([a, b]) => `<rect class="hdl" data-hdl="${a},${b}" x="${a * x.w - h}" y="${b * x.h - h}" width="${2 * h}" height="${2 * h}"/>`).join('');
+    for (const x of Design.picked()) over += `<g transform="translate(${x.x} ${x.y}) rotate(${x.rot} ${x.w / 2} ${x.h / 2})"><rect class="sel" width="${x.w}" height="${x.h}"/>${x === l && !x.lock ? handles(x) : ''}</g>`;
+    const band = Design.band;
+    if (band) over += `<rect class="band" x="${band.x}" y="${band.y}" width="${band.w}" height="${band.h}"/>`;
     box.innerHTML = R.face(g, p, Design.row, Design.side, { edit: true }, problems) + `<svg class="over" viewBox="0 0 ${p.w} ${p.h}">${over}</svg>`;
     const i = p.rows.indexOf(Design.row);
     $('#which').textContent = p.rows.length ? `${i + 1} of ${p.rows.length}` : 'no cards yet';
@@ -71,27 +77,64 @@ const Design = App.views.design = {
     if (e.button) return;
     document.activeElement?.blur();
     const [x, y] = Design.mm(e), hd = e.target.dataset?.hdl;
-    let l = Design.layer;
+    const p = Design.p, show = () => { Design.lists(); Design.props(); Design.draw(); };
+    let l = Design.layer, only = null;
     if (!hd) {
-      const hit = Design.hit(x, y);
+      e.preventDefault();
+      const hit = Design.hit(x, y), onCard = x >= 0 && y >= 0 && x <= p.w && y <= p.h;
+      // Shift, an empty spot, or anywhere beside the card: a click adds or clears, a drag draws a box.
+      if (e.shiftKey || !hit || !onCard) return Design.lasso(e, [x, y], hit);
       // Keep dragging what is selected, even when something lies on top of it.
-      const inside = l && !l.lock && !l.rot && x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h;
-      if (!inside || (hit && hit.w * hit.h < l.w * l.h)) l = hit;
-      if (l?.id !== Design.lid) { Design.lid = l?.id ?? null; Design.lists(); Design.props(); Design.draw(); }
+      const inside = Design.picked().find((a) => { if (a.lock) return false; const b = C.bounds(a); return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; });
+      if (!Design.ids.includes(hit.id) && (!inside || hit.w * hit.h < inside.w * inside.h)) { Design.lid = hit.id; show(); } else if (Design.ids.length > 1) only = hit.id;
+      l = Design.layer;
     }
-    if (!l) return;
+    const many = hd ? [l] : Design.picked().filter((a) => !a.lock);
+    if (!many.length) return;
     e.preventDefault();
-    const from = { ...l }, key = 'drag' + C.uid(), p = Design.p;
+    const froms = many.map((a) => ({ ...a })), all = C.union(froms.map(C.bounds)), key = 'drag' + C.uid();
     const [ha, hb] = hd ? hd.split(',').map(Number) : [];
     const move = (ev) => {
       let [dx, dy] = Design.mm(ev); dx -= x; dy -= y;
       if (Math.hypot(dx, dy) * Design.k < 3 && !move.on) return;
       move.on = true;
-      Design.change(() => { if (hd) Design.resize(l, from, ha, hb, dx, dy, ev); else Design.moveTo(l, from.x + dx, from.y + dy, p, ev.altKey); }, key);
+      Design.change(() => {
+        if (hd) Design.resize(l, froms[0], ha, hb, dx, dy, ev);
+        else if (many.length === 1) Design.moveTo(many[0], froms[0].x + dx, froms[0].y + dy, p, ev.altKey);
+        else {
+          const to = { ...all }; Design.moveTo(to, all.x + dx, all.y + dy, p, ev.altKey);
+          many.forEach((a, i) => { a.x = +(froms[i].x + to.x - all.x).toFixed(2); a.y = +(froms[i].y + to.y - all.y).toFixed(2); });
+        }
+      }, key);
       App.lastAt = Date.now() + 1e6; // the whole drag is one undo step
       Design.draw(); Design.numbers();
     };
-    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); App.lastKey = ''; Design.guides = []; if (Design.p) Design.draw(); };
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      App.lastKey = ''; Design.guides = [];
+      // A click, not a drag, on one of several selected layers picks that one.
+      if (!move.on && only) { Design.lid = only; show(); } else if (Design.p) Design.draw();
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  },
+  lasso(e, start, hit) {
+    const before = e.shiftKey ? [...Design.ids] : [];
+    const show = () => { Design.lists(); Design.props(); Design.draw(); };
+    const move = (ev) => {
+      const at = Design.mm(ev);
+      if (!move.on && Math.hypot(at[0] - start[0], at[1] - start[1]) * Design.k < 3) return;
+      move.on = true;
+      Design.band = C.around(start, at);
+      const got = Design.p[Design.side].layers.filter((a) => !a.lock && R.shown(a, Design.row) && C.within(Design.band, a)).map((a) => a.id);
+      Design.ids = [...new Set([...before, ...got])];
+      Design.draw();
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      Design.band = null;
+      if (!move.on) { if (e.shiftKey) { if (hit) Design.toggle(hit.id); } else Design.lid = null; }
+      if (Design.p) show();
+    };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   },
   moveTo(l, x, y, p, free) {
@@ -126,6 +169,11 @@ const Design = App.views.design = {
     const num = (k, t, step = 0.5) => `<label>${t}<input type="number" data-l="${k}" value="${l[k]}" step="${step}"></label>`;
     const sel = (k, t, opts) => `<label>${t}<select data-l="${k}">${opts.map(([v, n]) => `<option value="${esc(v)}" ${l[k] === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
     const list = `<datalist id="colcols">${p.cols.map((c) => `<option value="{${esc(c)}}">`).join('')}</datalist>`;
+    const count = Design.picked().length;
+    if (count > 1) {
+      box.innerHTML = `<h2>${count} layers</h2><p class="hint">Drag one of them, or use the arrow keys, to move them together. Shift-click a layer to add it or take it out.</p><div class="row"><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+      return;
+    }
     if (!l) {
       box.innerHTML = `${list}<h2>Piece</h2><label>Name<input data-p="name" value="${esc(p.name)}"></label>
         <div class="two"><label>Width, mm<input type="number" data-p="w" value="${Math.round(p.w)}" step="1" min="5"></label><label>Height, mm<input type="number" data-p="h" value="${Math.round(p.h)}" step="1" min="5"></label></div>
@@ -319,7 +367,7 @@ const Design = App.views.design = {
     if (!b) return;
     const d = b.dataset, g = App.game, p = Design.p, l = Design.layer, all = () => { Design.lists(); Design.props(); Design.draw(); };
     if (d.piece) { Design.pid = d.piece; Design.lid = Design.rid = null; Design.zoom = 1; App.show(); return; }
-    if (d.layer) { Design.lid = d.layer; all(); return; }
+    if (d.layer) { if (e.shiftKey || e.ctrlKey || e.metaKey) Design.toggle(d.layer); else Design.lid = d.layer; all(); return; }
     if (d.side) { Design.side = d.side; Design.lid = null; all(); return; }
     if (d.ins) { Design.insert(d.ins); return; }
     if (d.add) {
@@ -347,8 +395,8 @@ const Design = App.views.design = {
       font: async () => { const [f] = await App.pick('.ttf,.otf,.woff,.woff2'); if (!f) return; const name = f.name.replace(/\.\w+$/, ''); if (!g.fonts.some((x) => x.name === name)) { const font = { name, data: (await App.readURL(f)).replace(/^data:[^;,]*/, 'data:font/ttf') }; g.fonts.push(font); await App.loadFont(font); } Design.change(() => { l.font = name; }); Design.props(); Design.draw(); },
       centre: () => { Design.change(() => { l.x = +((p.w - l.w) / 2).toFixed(2); l.y = +((p.h - l.h) / 2).toFixed(2); }); all(); },
       fill: () => { Design.change(() => Object.assign(l, { x: -3, y: -3, w: p.w + 6, h: p.h + 6, rot: 0 })); all(); },
-      duplayer: () => { const n = { ...l, id: C.uid(), name: l.name + ' copy', x: l.x + 2, y: l.y + 2 }; Design.change(() => p[Design.side].layers.push(n)); Design.lid = n.id; all(); },
-      dellayer: () => { Design.change(() => { p[Design.side].layers = p[Design.side].layers.filter((x) => x !== l); }); Design.lid = null; all(); },
+      duplayer: () => { const n = Design.picked().map((a) => ({ ...a, id: C.uid(), name: a.name + ' copy', x: a.x + 2, y: a.y + 2 })); Design.change(() => p[Design.side].layers.push(...n)); Design.ids = n.map((a) => a.id); all(); },
+      dellayer: () => { const gone = Design.picked(); Design.change(() => { p[Design.side].layers = p[Design.side].layers.filter((x) => !gone.includes(x)); }); Design.lid = null; all(); if (gone.length > 1) App.toast(`${gone.length} layers deleted. Ctrl+Z brings them back.`); },
       copyside: () => { const to = Design.side === 'front' ? 'back' : 'front'; Design.change(() => { p[to] = structuredClone(p[Design.side]); p[to].layers.forEach((x) => { x.id = C.uid(); }); }); Design.side = to; all(); },
       copypiece: () => { const n = structuredClone(p); n.id = C.uid(); n.name += ' copy'; n.rows.forEach((r) => { r.id = C.uid(); }); [n.front, n.back].forEach((f) => f.layers.forEach((x) => { x.id = C.uid(); })); Design.change(() => g.pieces.push(n)); Design.pid = n.id; App.show(); },
       delpiece: () => { Design.change(() => { g.pieces = g.pieces.filter((x) => x !== p); }); Design.pid = null; App.show(); App.toast(`“${p.name}” deleted. Ctrl+Z brings it back.`); },
@@ -362,11 +410,11 @@ const Design = App.views.design = {
     await acts[d.d]?.();
   },
   key(e, k) {
-    const l = Design.layer;
     if (k === 'escape') { Design.lid = null; Design.lists(); Design.props(); Design.draw(); }
-    if (!l) return;
+    const sel = Design.picked(), free = sel.filter((a) => !a.lock);
+    if (!sel.length) return;
     const n = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
-    if (n && !l.lock) { e.preventDefault(); const s = e.shiftKey ? 5 : 0.5; Design.change(() => { l.x += n[0] * s; l.y += n[1] * s; }, 'nudge' + l.id); Design.draw(); Design.numbers(); }
+    if (n && free.length) { e.preventDefault(); const s = e.shiftKey ? 5 : 0.5; Design.change(() => free.forEach((a) => { a.x += n[0] * s; a.y += n[1] * s; }), 'nudge' + free.map((a) => a.id)); Design.draw(); Design.numbers(); }
     if (k === 'delete' || k === 'backspace') { e.preventDefault(); $('[data-d=dellayer]').click(); }
     if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); $('[data-d=duplayer]').click(); }
   },
