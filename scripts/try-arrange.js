@@ -136,7 +136,13 @@ async function main() {
     await press('z', 90, 2);
     see('one undo takes the lock off again', !(await get("Design.p.front.layers.find((l) => l.name === 'Big icon').lock")));
     await click(await lock()); await press('Escape', 27);
+    const greyed = () => get(`['centre', 'fill'].map((d) => document.querySelector('#props [data-d=' + d + ']').disabled).join()`);
+    await click(await row('Big icon'));
+    see('a locked layer has Centre on card and Fill the card greyed out', await greyed() === 'true,true', await greyed());
     await shot('6-locked');
+    await click(await row('Name'));
+    see('an unlocked layer has both', await greyed() === 'false,false', await greyed());
+    await press('Escape', 27);
     const held = await layers(), on = await at(start['Big icon'].x + 9, start['Big icon'].y + 9);
     await drag(on, [on[0] + 30, on[1] + 30]);
     see('a locked layer does not move on the card', JSON.stringify((await layers())['Big icon']) === JSON.stringify(held['Big icon']), (await layers())['Big icon']);

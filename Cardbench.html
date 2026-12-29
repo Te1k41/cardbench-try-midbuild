@@ -1145,7 +1145,7 @@ const Design = App.views.design = {
     box.innerHTML = `${list}<h2>Layer</h2><label>Name<input data-l="name" value="${esc(l.name)}"></label>${own}
       <div class="four">${num('x', 'Left')}${num('y', 'Top')}${num('w', 'Width')}${num('h', 'Height')}</div><div class="two">${num('rot', 'Turn, °', 5)}${num('opacity', 'Solid, %', 5)}</div>
       <label>Show it<select data-l="showIf"><option value="">on every card</option>${p.cols.map((c) => `<option value="${esc(c)}" ${l.showIf === c ? 'selected' : ''}>only when “${esc(c)}” is filled in</option>`).join('')}</select></label>
-      <div class="row"><button data-d="centre">Centre on card</button><button data-d="fill">Fill the card</button><button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
+      <div class="row">${[['centre', 'Centre on card'], ['fill', 'Fill the card']].map(([v, n]) => `<button data-d="${v}" ${l.lock ? 'disabled title="Unlock the layer to move it"' : ''}>${n}</button>`).join('')}<button data-d="duplayer">Copy</button><button data-d="dellayer" class="danger">Delete</button></div>`;
   },
   input(e) {
     const t = e.target, p = Design.p, d = t.dataset;
