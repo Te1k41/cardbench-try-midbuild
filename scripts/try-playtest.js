@@ -223,6 +223,16 @@ require('./browser.js')(async ({ see, sleep, get, click, drag, press, shot, cent
   await press('z', 90, 2); await press('z', 90, 2); await press('z', 90, 2);
   await click(await button('Rules'));
 
+  // ---- a renamed column of the sheet ----
+  await click(await button('Cards & pieces'));
+  const at = await get("App.game.pieces[0].cols.indexOf('Needs')");
+  await type(`[data-col="${at}"]`, 'Asks'); await press('Tab', 9); await sleep(200);
+  see('a renamed column is followed by the blocks', await get("JSON.stringify(App.game.playtest.turn).includes('\"Asks\"') && !JSON.stringify(App.game.playtest.turn).includes('\"Needs\"')"), await get('JSON.stringify(App.game.playtest.turn)'));
+  await press('z', 90, 2);
+  see('undo renames both back', await get("App.game.pieces[0].cols.includes('Needs') && JSON.stringify(App.game.playtest.turn).includes('\"Needs\"')"));
+  await click(await button('Playtest'));
+  await click(await button('Rules'));
+
   // Kept with the game.
   see('the table on Play was not touched', await get('JSON.stringify(App.game.table)') === table);
   const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return JSON.stringify([g.playtest.players, g.playtest.turn.map((b) => b.t)]); })()");

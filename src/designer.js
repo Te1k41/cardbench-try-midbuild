@@ -394,6 +394,8 @@ const Design = App.views.design = {
     if (!b || p.cols.includes(b)) { App.toast(b ? `There is already a column called “${b}”.` : 'A column needs a name.'); Design.grid(); return; }
     Design.change(() => {
       p.cols[i] = b;
+      // The playtest blocks follow too, unless another deck still has a column of the old name.
+      if (p.kind === 'card' && App.game.playtest && !App.game.pieces.some((x) => x.kind === 'card' && x.cols.includes(a))) Rules.renameColumn(App.game.playtest, a, b);
       for (const r of p.rows) { r.v[b] = r.v[a] ?? ''; delete r.v[a]; }
       // A style that takes its colour from this column follows the new name.
       for (const style of App.game.styles) if ([...p.front.layers, ...p.back.layers].some((l) => l.style === style.id)) style.color = C.renameColumn(style.color, a, b);

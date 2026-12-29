@@ -77,15 +77,14 @@ const Playtest = App.views.test = {
       if (kind === 'die') return Playtest.pick(name, 'pick', v, [['', 'of the game’s dice'], ...App.game.dice.map((d) => [d.id, d.name])], 'Which dice');
       return Playtest.pick(name, 'pick', v, options, 'What to do');
     };
-    // A field that means nothing with the other choices is left out.
-    const hidden = (name) => (name === 'column' && (b.t === 'pick' ? b.need === 'any' : b.which !== 'wanted')) || (name === 'value' && b.t === 'pick' && b.need !== 'value');
     const words = def.say.split(/\[(\w+)\]/).map((part, i) => {
       if (!(i % 2)) return part.trim() ? `<span>${esc(part.trim())}</span>` : '';
-      if (hidden(part)) return '';
+      if (Rules.unused(b, part)) return '';
       return (part === 'column' && b.need === 'value' ? '<span>price in</span>' : '') + field(part);
     }).join('');
+    const note = b.t === 'out' && Playtest.rules.values.find((x) => x.id === b.value)?.shared ? '<div class="elseword">This value is one for everyone, so nobody can have the most of it.</div>' : '';
     const inner = (def.body || []).map(([key, word]) => (word ? `<div class="elseword">${word}</div>` : '') + Playtest.stack(`${b.id}.${key}`, 'do', b[key], 'Drag blocks in here.')).join('');
-    return `<li class="blk ${def.where} ${def.body ? 'holds' : ''}" data-id="${b.id}"><div class="head">${words}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div>${inner}</li>`;
+    return `<li class="blk ${def.where} ${def.body ? 'holds' : ''}" data-id="${b.id}"><div class="head">${words}<button class="x" data-remove="${b.id}" title="Take this block out" aria-label="Take this block out">×</button></div>${note}${inner}</li>`;
   },
   // The list a block is in and its place there, however deep.
   find(id, lists = [Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]) {
@@ -104,7 +103,6 @@ const Playtest = App.views.test = {
     const [id, part] = key.split('.');
     return part ? Playtest.find(id)?.block[part] : Playtest.rules[id];
   },
-  uses: (value) => JSON.stringify([Playtest.rules.setup, Playtest.rules.turn, Playtest.rules.ends]).split(`"${value}"`).length - 1,
   edited() { Playtest.run = null; Playtest.events = []; Playtest.result = null; Playtest.draw(); },
 
   // Snapping: a block follows the pointer, and a line shows where it will click in.
@@ -209,7 +207,7 @@ const Playtest = App.views.test = {
     if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; Playtest.draw(); return; }
     if (d.new) { const key = Rules.BLOCKS[d.new].where === 'ends' ? 'ends' : 'turn'; Playtest.change(() => Playtest.listFor(key).push(Rules.make(d.new))); Playtest.edited(); return; }
     if (d.unvalue) {
-      const x = Playtest.rules.values.find((v) => v.id === d.unvalue), n = Playtest.uses(x.id);
+      const x = Playtest.rules.values.find((v) => v.id === d.unvalue), n = Rules.uses(Playtest.rules, x.id);
       if (n) App.toast(`“${x.name}” is used by ${n === 1 ? 'a block' : `${n} blocks`}. Change or remove that first.`);
       else if (Playtest.rules.values.length === 1) App.toast('The game needs at least one value.');
       else { Playtest.change(() => { Playtest.rules.values = Playtest.rules.values.filter((v) => v !== x); }); Playtest.edited(); }
@@ -219,7 +217,7 @@ const Playtest = App.views.test = {
     const acts = {
       ready: async () => {
         const r = Playtest.rules;
-        if ((r.setup.length || r.turn.length) && !(await App.ask('Use the ready-made rules?', 'Your blocks, values and habits are replaced. Undo brings them back.', 'Replace'))) return;
+        if (!Rules.untouched(r) && !(await App.ask('Use the ready-made rules?', 'Your blocks, values and habits are replaced. Undo brings them back.', 'Replace'))) return;
         Playtest.change(() => { App.game.playtest = Rules.sample(App.game); });
         Playtest.edited(); $('[data-players]').value = Playtest.rules.players;
       },

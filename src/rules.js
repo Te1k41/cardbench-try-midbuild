@@ -79,6 +79,7 @@ const Rules = (() => {
     const deckId = (id) => (Object.hasOwn(decks, id) ? id : id ? undefined : firstDeck);
     const rowOf = (c) => game.pieces.find((p) => p.id === c.p).rows.find((r) => r.id === c.r);
     const cell = (c, col) => String((c && rowOf(c).v[col]) ?? '');
+    const has = (c, col) => game.pieces.find((p) => p.id === c.p).cols.includes(col);
     const title = (c) => cell(c, game.pieces.find((p) => p.id === c.p).cols.includes('Name') ? 'Name' : game.pieces.find((p) => p.id === c.p).cols[0]) || 'a card';
     const STOP = {};
     let inTurn = 0, total = 0, looping = null;
@@ -168,7 +169,12 @@ const Rules = (() => {
       for (const b of rules.ends) {
         const id = b.t === 'out' && deckId(b.deck);
         if (!id || decks[id].length || discards[id].length) continue;
-        const score = players.map((p) => (Object.hasOwn(state.shared, b.value) ? 0 : p.values[b.value] ?? 0)), most = Math.max(...score);
+        if (Object.hasOwn(state.shared, b.value)) {
+          const why = `${valueName(b.value)} is one for everyone (${state.shared[b.value]}), so nobody has the most of it.`;
+          yield { text: `The deck is used up. ${why}`, block: b.id };
+          over({ end: 'tie', why });
+        }
+        const score = players.map((p) => p.values[b.value] ?? 0), most = Math.max(...score);
         const first = players.filter((p, i) => score[i] === most);
         const why = first.length > 1 ? `${first.map((p) => p.name).join(' and ')} tie with ${most} ${valueName(b.value)}` : `${first[0].name} has the most: ${most} ${valueName(b.value)}`;
         yield { text: `The deck is used up. ${why}`, block: b.id };
@@ -194,7 +200,8 @@ const Rules = (() => {
       },
       *pick(b) {
         const from = b.from === 'hand' ? me().hand : state.middle;
-        const can = from.filter((c) => (b.need === 'dice' ? pays(cell(c, b.column)) : b.need === 'value' ? (holder(b.value)[b.value] ?? 0) >= core.readFace(cell(c, b.column)).num : true));
+        // A column that is not on the card pays for nothing, so a lost column shows instead of making every card free.
+        const can = from.filter((c) => b.need === 'any' || (has(c, b.column) && (b.need === 'dice' ? pays(cell(c, b.column)) : (holder(b.value)[b.value] ?? 0) >= core.readFace(cell(c, b.column)).num)));
         if (!can.length) {
           yield { text: `${me().name} finds no card to take`, block: b.id };
           yield* run(b.else);
@@ -287,6 +294,36 @@ const Rules = (() => {
     return { ...s.value, state: run.state };
   }
 
+  // A field that means nothing with the block's other choices: not shown, and not counted as used.
+  const unused = (b, name) => (name === 'column' && (b.t === 'pick' ? b.need === 'any' : b.which !== 'wanted')) || (name === 'value' && b.t === 'pick' && b.need !== 'value');
+  const all = (rules) => {
+    const walk = (list) => list.flatMap((b) => [b, ...(BLOCKS[b.t].body || []).flatMap(([k]) => walk(b[k]))]);
+    return walk([...rules.setup, ...rules.turn, ...rules.ends]);
+  };
+  // How many places in the blocks use this value.
+  function uses(rules, id) {
+    const refs = (x) => (x && typeof x === 'object' ? (x.k === 'var' && x.id === id ? 1 : Object.values(x).reduce((n, y) => n + refs(y), 0)) : 0);
+    return all(rules).reduce((n, b) => n + Object.entries(BLOCKS[b.t].fields).reduce((m, [name, [kind]]) => m + (unused(b, name) ? 0 : kind === 'value' ? +(b[name] === id) : kind === 'num' || kind === 'cond' ? refs(b[name]) : 0), 0), 0);
+  }
+  // A column of the sheet got a new name: every block and habit that reads it follows.
+  function renameColumn(rules, from, to) {
+    const follow = (x) => {
+      if (!x || typeof x !== 'object') return;
+      if (x.col === from) x.col = to;
+      Object.values(x).forEach(follow);
+    };
+    for (const b of all(rules)) {
+      if (b.column === from) b.column = to;
+      follow(b);
+    }
+    rules.habits = rules.habits.map((h) => h.replace(/^(high|low):(.*)$/, (m, way, col) => (col === from ? `${way}:${to}` : m)));
+  }
+  // Nothing of the person's own yet: replacing these rules loses nothing.
+  function untouched(rules) {
+    const bare = (r) => JSON.stringify([r.habits, r.values, r.setup, r.turn, r.ends], (k, v) => (k === 'id' && typeof v === 'string' && v !== 'score' ? undefined : k === 'shared' && !v ? undefined : v));
+    return bare(rules) === bare(fresh());
+  }
+
   // How one game comes out. The seed is enough to play the very same game again.
   function one(game, rules, seed) {
     const { end, winner, turns, why } = finish(game, rules, { seed });
@@ -327,6 +364,6 @@ const Rules = (() => {
     };
   }
 
-  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, one, tally, sample };
+  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, one, tally, sample, unused, uses, renameColumn, untouched };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

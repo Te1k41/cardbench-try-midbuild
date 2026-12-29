@@ -152,3 +152,34 @@ test('a changed block changes who wins how often', () => {
   assert.ok(two.wins[0] > two.wins[1], 'the first player is ahead');
   assert.ok(three.turns.average > two.turns.average * 3, 'three alike is far rarer than two');
 });
+
+test('a renamed sheet column is followed by blocks and habits; a column that is gone pays for nothing', () => {
+  const r = rules([pick({ need: 'dice' }, [gain('Points'), when({ k: 'is', col: 'Needs', text: 'x' }, [])]), { id: 'r', t: 'reroll', which: 'wanted', column: 'Needs' }], { habits: ['high:Needs', 'low:Points', 'random', 'random'] });
+  Rules.renameColumn(r, 'Needs', 'Asks');
+  Rules.renameColumn(r, 'Points', 'Worth');
+  assert.deepEqual([r.turn[0].column, r.turn[0].then[0].by.col, r.turn[0].then[1].cond.col, r.turn[1].column, r.habits.slice(0, 2)], ['Asks', 'Worth', 'Asks', 'Asks', ['high:Asks', 'low:Worth']]);
+  const gone = all(cards(), rules([fill(3), pick({ need: 'dice', column: 'Nothing' }), pick({ need: 'value', column: 'Nothing' }), score(20)]));
+  assert.ok(!gone.events.some((e) => / takes /.test(e)), gone.events.join());
+});
+test('only a value a block really uses counts as used', () => {
+  const r = rules([pick({ need: 'any' })], { ends: [] });
+  assert.equal(Rules.uses(r, 'score'), 0);
+  r.turn[0].need = 'value';
+  assert.equal(Rules.uses(r, 'score'), 1);
+  r.turn = [when({ k: 'cmp', a: { k: 'var', id: 'score' }, op: '>', b: num(1) }, [score(1)])];
+  assert.equal(Rules.uses(r, 'score'), 2);
+});
+test('rules that differ from empty ones in any way are not thrown away unasked', () => {
+  assert.ok(Rules.untouched(Rules.fresh()));
+  for (const change of [(r) => r.values.push({ id: 'm', name: 'Money', start: 0 }), (r) => { r.habits[1] = 'high:Points'; }, (r) => { r.ends[0].n = num(30); }, (r) => { r.ends = []; }, (r) => r.turn.push(Rules.make('draw'))]) {
+    const r = Rules.fresh();
+    change(r);
+    assert.ok(!Rules.untouched(r), JSON.stringify(r));
+  }
+});
+test('"deck runs out" with a value for everyone says why nobody wins, with its real total', () => {
+  const r = rules([draw(1), { id: 'c', t: 'change', value: 'pot', op: 'add', by: num(2) }], { values: [{ id: 'pot', name: 'Pot', start: 0, shared: true }], ends: [{ id: 'o', t: 'out', value: 'pot', deck: '' }] });
+  const { result } = all(deck(3), r);
+  assert.equal(result.end, 'tie');
+  assert.match(result.why, /Pot is one for everyone \(6\)/);
+});
