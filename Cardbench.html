@@ -761,9 +761,9 @@ const App = {
     await App.save();
     App.game = null; App.tab = 'design'; location.hash = '';
     const all = (await Store.list()).sort((a, b) => b.updated - a.updated);
-    document.title = 'Cardbench';
+    document.title = 'Cardbench try-out';
     document.body.className = 'at-home';
-    $('#app').innerHTML = `<main class="home"><header><div class="brand">${App.logo(44)}<h1>Cardbench</h1></div><p>Make a card and dice game, play it at this table, change it. Everything stays on this computer.</p>
+    $('#app').innerHTML = `<main class="home"><header><div class="brand">${App.logo(44)}<h1>Cardbench try-out</h1></div><p>Make a card and dice game, play it at this table, change it. Everything stays on this computer.</p>
       <div class="row"><button class="main" data-h="new">New game</button><button data-h="sample">Try the sample game</button><button data-h="open">Open a game file…</button></div></header>
       <section class="games">${all.map((g) => {
     const p = g.pieces[0];
