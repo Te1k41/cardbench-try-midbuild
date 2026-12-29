@@ -85,6 +85,17 @@
       "click \"Catch deck, 64 × 89 mm (24)\"",
       "see \"Nothing to print\"",
       "look \"nothing chosen\""
+    ],
+    "playtest the sample game": [
+      "click \"Try the sample game\"",
+      "click \"Playtest\"",
+      "click \"Use the ready-made rules of the sample game\"",
+      "see \"How players choose\"",
+      "look \"the rules\"",
+      "click \"Play 1000 games\"",
+      "wait 4000",
+      "see \"turns on average\"",
+      "look \"the results\""
     ]
   },
   "fine": {

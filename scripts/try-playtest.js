@@ -163,6 +163,50 @@ require('./browser.js')(async ({ see, sleep, get, click, drag, press, shot, cent
   }
   await click(await q(`li[data-id="${special}"] > .head [data-remove]`));
 
+  // ---- step 4: a thousand games ----
+  const results = () => get("document.querySelector('.results')?.innerText || ''");
+  const thousand = async () => {
+    await click(await button('Play 1000 games'));
+    for (let i = 0; i < 900 && !/games\n|changed/.test((await results()) + '\n') || /Playing/.test(await results()); i++) await sleep(100);
+    return results();
+  };
+  const t0 = Date.now();
+  let got = await thousand();
+  see(`1000 games are played and counted (${Math.round((Date.now() - t0) / 1000)} s)`, got.startsWith('1000 games') && /Player 1 wins/.test(got) && /Player 2 wins/.test(got) && /Tie/.test(got) && /Never ended/.test(got) && /turns on average/.test(got), got);
+  see('the counts add up to 1000', await get("[...document.querySelectorAll('.tally tr td:nth-child(4)')].reduce((n, x) => n + +x.textContent, 0)") === 1000);
+  await shot('11-thousand');
+  const longest = +/Longest: (\d+)/.exec(got)[1];
+  await click(await button('Watch the longest'));
+  await choose('select[data-speed]', 'very fast');
+  for (let i = 0; i < 900 && !/wins|tie/.test(await banner()); i++) await sleep(100);
+  see('the longest game can be watched, and is as long as said', await get('Playtest.result.turns') === longest, [longest, await banner()]);
+  await click(await button('Results'));
+  see('going back shows the same results', await results() === got);
+  await click(await button('Rules'));
+  await choose('select[data-habit="0"]', 'the highest Points');
+  await click(await button('Results'));
+  see('after a change the old results are not shown as true', (await results()).includes('have changed'), await results());
+
+  // A changed block changes the outcome.
+  const turns = (text) => +/(\d+) turns on average/.exec(text)[1];
+  const before = turns(await thousand());
+  await click(await button('Rules'));
+  const rolls = await id('roll');
+  await type(`li[data-id="${rolls}"] input[data-kind=number]`, '2');
+  await press('Tab', 9);
+  const later = turns(await thousand());
+  see(`with 2 dice instead of 3 games take longer (${before} → ${later} turns)`, later > before, [before, later]);
+  await click(await button('Rules'));
+  await press('z', 90, 2); await press('z', 90, 2);
+
+  // Rules that never end.
+  await click(await q('[data-list="ends"] .x'));
+  got = await thousand();
+  see('rules that never end are said, without playing all 1000', got.includes('None of them ever ended') && got.includes('20 games'), got);
+  await shot('12-never');
+  await click(await button('Rules'));
+  await press('z', 90, 2);
+
   // Kept with the game.
   see('the table on Play was not touched', await get('JSON.stringify(App.game.table)') === table);
   const file = await get("(() => { const g = Make.repair(JSON.parse(JSON.stringify(App.game))); return JSON.stringify([g.playtest.players, g.playtest.turn.map((b) => b.t)]); })()");

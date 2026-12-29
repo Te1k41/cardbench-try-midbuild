@@ -134,3 +134,21 @@ test('the ready-made rules of the sample game play through to the end', () => {
   assert.ok(turns / 40 > 15 && turns / 40 < 200, `${turns / 40} turns a game`);
   assert.equal(Rules.sample(deck(3)), null);
 });
+
+const many = (game, r, n) => Array.from({ length: n }, (_, i) => Rules.one(game, r, i + 1));
+test('many games are counted: wins per seat, ties, length, never ended; each can be played again', () => {
+  const list = [['win', 0, 4], ['win', 1, 10], ['win', 0, 7], ['tie', null, 5], ['stuck', null, 1000]].map(([end, winner, turns], i) => ({ seed: i, end, winner, turns }));
+  const t = Rules.tally(list, 2);
+  assert.deepEqual([t.n, t.wins, t.ties, t.stuck, t.turns], [5, [2, 1], 1, 1, { average: 6.5, middle: 6, shortest: 4, longest: 10 }]);
+  assert.deepEqual([t.watch.shortest.seed, t.watch.longest.seed, t.watch.won.map((g) => g.seed), t.watch.tie.seed, t.watch.stuck.seed], [0, 1, [0, 1], 3, 4]);
+  assert.equal(Rules.tally([list[4]], 2).turns, null);
+  const game = { ...deck(60), dice: [d6(3)] }, r = rules([roll(3), when(match(2), [score(5)])]);
+  for (const g of many(game, r, 5)) assert.equal(all(game, r, g.seed).result.turns, g.turns);
+});
+test('a changed block changes who wins how often', () => {
+  const game = { ...deck(5), dice: [d6(3)] };
+  const share = (need) => Rules.tally(many(game, rules([roll(3), when(match(need), [score(5)])]), 400), 2);
+  const two = share(2), three = share(3);
+  assert.ok(two.wins[0] > two.wins[1], 'the first player is ahead');
+  assert.ok(three.turns.average > two.turns.average * 3, 'three alike is far rarer than two');
+});

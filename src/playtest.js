@@ -1,24 +1,24 @@
 // "Playtest": rules snapped together from blocks, and a table where the app plays them.
 // It has its own cards and dice for each game it plays, so the table on "Play" is never touched.
 const Playtest = App.views.test = {
-  mode: 'rules', run: null, events: [], result: null, outcome: null, timer: 0, speed: 600, seed: 1,
-  reset() { Playtest.pause(); Object.assign(Playtest, { mode: 'rules', run: null, events: [], result: null }); },
+  mode: 'rules', run: null, events: [], result: null, outcome: null, many: null, busy: 0, timer: 0, speed: 600, seed: 1,
+  reset() { Playtest.pause(); clearTimeout(Playtest.busy); Object.assign(Playtest, { mode: 'rules', run: null, events: [], result: null, many: null, busy: 0 }); },
   // Kept with the game, so it is saved, copied and undone with it.
   get rules() { return (App.game.playtest ||= Rules.fresh()); },
   change(fn, key) { App.change(fn, 'design', key); },
 
   show(v) {
     Playtest.pause();
-    v.innerHTML = `<div class="ptbar"><div class="seg">${[['rules', 'Rules'], ['watch', 'Watch']].map(([m, n]) => `<button data-mode="${m}" aria-pressed="${Playtest.mode === m}">${n}</button>`).join('')}</div>
+    v.innerHTML = `<div class="ptbar"><div class="seg">${[['rules', 'Rules'], ['watch', 'Watch'], ['many', 'Results']].map(([m, n]) => `<button data-mode="${m}" aria-pressed="${Playtest.mode === m}">${n}</button>`).join('')}</div>
       <label class="inline">Players<select data-players>${[2, 3, 4].map((n) => `<option ${n === Playtest.rules.players ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      <button class="main" data-pt="play">Play</button></div><div class="ptbody" id="ptbody"></div>`;
+      <button class="main" data-pt="play">Play</button><button data-pt="many">Play 1000 games</button></div><div class="ptbody" id="ptbody"></div>`;
     v.onclick = Playtest.click; v.oninput = v.onchange = Playtest.input;
     v.onpointerdown = Playtest.down;
     Playtest.draw();
   },
   draw() {
     $$('.ptbar [data-mode]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === Playtest.mode));
-    if (Playtest.mode === 'watch') Playtest.table(); else Playtest.editor();
+    if (Playtest.mode === 'watch') Playtest.table(); else if (Playtest.mode === 'many') Playtest.results(); else Playtest.editor();
   },
 
   // ---- the blocks ----
@@ -203,6 +203,7 @@ const Playtest = App.views.test = {
     const b = e.target.closest('button');
     if (!b || Playtest.dragged) return;
     const d = b.dataset;
+    if (d.watch) { if (Playtest.many.made !== Playtest.made()) { Playtest.results(); return; } Playtest.watch(+d.watch); return; }
     if (d.mode) { Playtest.pause(); Playtest.mode = d.mode; if (d.mode === 'watch' && !Playtest.run) Playtest.start(); Playtest.draw(); return; }
     if (d.new) { const key = Rules.BLOCKS[d.new].where === 'ends' ? 'ends' : 'turn'; Playtest.change(() => Playtest.listFor(key).push(Rules.make(d.new))); Playtest.edited(); return; }
     if (d.unvalue) {
@@ -221,7 +222,8 @@ const Playtest = App.views.test = {
         Playtest.edited(); $('[data-players]').value = Playtest.rules.players;
       },
       value: () => { Playtest.change(() => Playtest.rules.values.push({ id: C.uid(), name: `Value ${Playtest.rules.values.length + 1}`, start: 0 })); Playtest.edited(); },
-      play: () => { Playtest.seed = Math.floor(C.random() * 1e9); Playtest.start(); Playtest.mode = 'watch'; Playtest.draw(); Playtest.resume(); Playtest.controls(); },
+      play: () => Playtest.watch(Math.floor(C.random() * 1e9)),
+      many: () => { Playtest.pause(); Playtest.mode = 'many'; Playtest.playMany(); Playtest.draw(); },
       pause: () => { if (Playtest.timer) Playtest.pause(); else Playtest.resume(); Playtest.controls(); },
       step: () => { Playtest.pause(); Playtest.step(); },
       again: () => { Playtest.pause(); Playtest.start(); Playtest.draw(); },
@@ -229,7 +231,47 @@ const Playtest = App.views.test = {
     acts[d.pt]?.();
   },
 
+  // ---- many games ----
+  // What the games depend on. Results of other rules, cards or dice would be untrue.
+  made: () => JSON.stringify([Playtest.rules, App.game.pieces.map((p) => [p.id, p.kind, p.cols, p.rows]), App.game.dice]),
+  // A little at a time, so the page stays awake.
+  playMany(total = 1000) {
+    clearTimeout(Playtest.busy);
+    const rules = structuredClone(Playtest.rules), first = Math.floor(C.random() * 1e9), game = App.game;
+    const many = Playtest.many = { total, list: [], players: rules.players, habits: rules.habits, made: Playtest.made() };
+    const some = () => {
+      if (App.game !== game || Playtest.many !== many) return;
+      const until = performance.now() + 60;
+      while (many.list.length < total && performance.now() < until) {
+        many.list.push(Rules.one(game, rules, first + many.list.length));
+        // Rules that never end would take minutes to say so a thousand times.
+        if (many.list.length === 20 && many.list.every((g) => g.end === 'stuck')) many.total = total = 20;
+      }
+      Playtest.busy = many.list.length < total ? setTimeout(some) : 0;
+      if (App.tab === 'test' && Playtest.mode === 'many') Playtest.results();
+    };
+    Playtest.busy = setTimeout(some);
+  },
+  results() {
+    const many = Playtest.many, box = $('#ptbody');
+    if (!many) { box.innerHTML = '<section class="results"><p class="hint">Press “Play 1000 games” to see who wins how often and how long a game takes.</p></section>'; return; }
+    if (many.made !== Playtest.made()) { box.innerHTML = '<section class="results"><p class="banner bad" role="status">The rules, cards or dice have changed since these games were played. Press “Play 1000 games” again.</p></section>'; return; }
+    if (many.list.length < many.total) { box.innerHTML = `<section class="results"><h2>Playing ${many.total} games…</h2><progress max="${many.total}" value="${many.list.length}"></progress><p>${many.list.length} played</p></section>`; return; }
+    const t = Rules.tally(many.list, many.players), share = (n) => Math.round((n / t.n) * 100);
+    const watch = (g, label) => (g ? `<button data-watch="${g.seed}">${label}</button>` : '');
+    const habit = (h) => (h === 'random' ? 'takes at random' : `takes the ${h.startsWith('high') ? 'highest' : 'lowest'} ${esc(h.slice(h.indexOf(':') + 1))}`);
+    const line = (name, note, n, g) => `<tr><th>${name}<small>${note}</small></th><td class="share"><i style="width:${(n / t.n) * 100}%"></i></td><td class="pc">${share(n)}%</td><td>${n}</td><td>${watch(g, 'Watch one')}</td></tr>`;
+    const wins = t.wins.map((n, i) => line(`Player ${i + 1} wins`, habit(many.habits[i]), n, t.watch.won[i])).join('');
+    box.innerHTML = `<section class="results"><h2>${t.n} games</h2>
+      ${t.stuck === t.n ? `<p class="banner bad" role="status"><b>None of them ever ended.</b> ${esc(t.watch.stuck.why)}${t.n < 1000 ? ` After ${t.n} like that, no more were played.` : ''}</p>` : ''}
+      <table class="tally">${wins}${line('Tie', '', t.ties, t.watch.tie)}${line('Never ended', t.stuck ? 'stopped by the app' : '', t.stuck, t.watch.stuck)}</table>
+      ${t.turns ? `<h2>How long a game takes</h2><p class="length"><b>${Math.round(t.turns.average)}</b> turns on average. Half of the games take ${t.turns.middle} turns or fewer.</p>
+      <p>Shortest: ${t.turns.shortest} turns ${watch(t.watch.shortest, 'Watch the shortest')}</p><p>Longest: ${t.turns.longest} turns ${watch(t.watch.longest, 'Watch the longest')}</p>` : ''}
+      <p class="hint">A turn is one player’s turn. The players choose by their habits, so this is how those habits do, not how people would.</p></section>`;
+  },
+
   // ---- watching a game ----
+  watch(seed) { Playtest.pause(); Playtest.seed = seed; Playtest.start(); Playtest.mode = 'watch'; Playtest.draw(); Playtest.resume(); Playtest.controls(); },
   start() {
     const rules = structuredClone(Playtest.rules), options = { seed: Playtest.seed };
     Playtest.outcome = Rules.finish(App.game, rules, options);

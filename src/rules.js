@@ -287,6 +287,22 @@ const Rules = (() => {
     return { ...s.value, state: run.state };
   }
 
+  // How one game comes out. The seed is enough to play the very same game again.
+  function one(game, rules, seed) {
+    const { end, winner, turns, why } = finish(game, rules, { seed });
+    return { seed, end, winner, turns, why };
+  }
+  // Many games added up. Lengths are of the games that ended; `watch` names one game of each kind.
+  function tally(list, players) {
+    const done = list.filter((g) => g.end !== 'stuck').sort((a, b) => a.turns - b.turns), mid = Math.floor(done.length / 2);
+    const won = Array.from({ length: players }, (_, i) => list.filter((g) => g.winner === i));
+    return {
+      n: list.length, wins: won.map((w) => w.length), ties: list.filter((g) => g.end === 'tie').length, stuck: list.length - done.length,
+      turns: done.length ? { average: done.reduce((n, g) => n + g.turns, 0) / done.length, middle: done.length % 2 ? done[mid].turns : Math.round((done[mid - 1].turns + done[mid].turns) / 2), shortest: done[0].turns, longest: done.at(-1).turns } : null,
+      watch: { shortest: done[0], longest: done.at(-1), won: won.map((w) => w[0]), tie: list.find((g) => g.end === 'tie'), stuck: list.find((g) => g.end === 'stuck') },
+    };
+  }
+
   // Rules as the sample game's own text tells them. Only for a game that still has what they use.
   function sample(game) {
     const deck = game.pieces.find((p) => p.kind === 'card' && ['Name', 'Needs', 'Points'].every((c) => p.cols.includes(c))), net = game.dice.find((d) => d.name === 'Net die');
@@ -311,6 +327,6 @@ const Rules = (() => {
     };
   }
 
-  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, sample };
+  return { BLOCKS, OPS, MAX_TURNS, make, condition, fresh, clean, play, finish, one, tally, sample };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;
