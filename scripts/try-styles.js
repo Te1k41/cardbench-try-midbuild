@@ -1,5 +1,5 @@
 // Text styles and reusing a design, tried in a real browser: node scripts/try-styles.js [folder for pictures]
-require('./browser.js')(async ({ see, sleep, get, click, press, shot, button, row, choose, type, sample }) => {
+require('./browser.js')(async ({ see, sleep, get, click, press, shot, centre, button, row, choose, type, sample }) => {
   const dialogButton = (text) => button(text, "document.querySelector('dialog[open]')");
   const text = (name) => get(`(() => { const l = [...Design.p.front.layers].find((x) => x.name === ${JSON.stringify(name)}); return { size: l.size, bold: l.bold, font: l.font, style: l.style, text: l.text }; })()`);
   const styles = () => get('App.game.styles.map((s) => s.name).join()');
@@ -93,4 +93,31 @@ require('./browser.js')(async ({ see, sleep, get, click, press, shot, button, ro
   await press('y', 89, 2);
   await click(await button('Events1'));
   await shot('5-copied');
+
+  // A new deck from a ready-made layout.
+  const count = () => get('App.game.pieces.length');
+  await press('Escape', 27);
+  await click(await button('Add'));
+  see('the dialog shows five small previews', await get("document.querySelectorAll('dialog .layouts .thumb svg').length") === 5);
+  see('the dialog needs no sideways scrolling', await get("(() => { const d = document.querySelector('dialog[open]'); return d.scrollWidth <= d.clientWidth; })()"));
+  await shot('6-layouts');
+  await choose('dialog select[name=k]', 'Round token, 25 mm');
+  see('a token offers no card layouts', await get("document.querySelector('dialog .layouts').hidden"));
+  await choose('dialog select[name=k]', 'Poker card, 64 × 89 mm');
+  const had = await count();
+  await click(await dialogButton('Cancel'));
+  see('Cancel adds nothing', await count() === had, await count());
+  for (const [title, cols] of [['Title and text', 'Name,Rules'], ['Picture and text', 'Name,Picture,Rules'], ['Full picture', 'Name,Picture,Rules'], ['Big number', 'Name,Number,Rules']]) {
+    await click(await button('Add'));
+    // A name left empty, letters and a number with a comma are all good names.
+    const typed = { 'Title and text': '', 'Picture and text': 'abc', 'Full picture': '12,50', 'Big number': 'Points' }[title];
+    await type('dialog input[name=n]', typed);
+    await click(await centre(`[...document.querySelectorAll('dialog .layouts label')].find((l) => l.textContent.endsWith('${title}'))`));
+    await click(await dialogButton('Add'));
+    const made = await get('({ name: Design.p.name, cols: Design.p.cols.join(), row: Design.p.rows[0].v.Name })');
+    see(`"${title}" with the name "${typed}" gives a deck with its columns ready`, made.cols === cols && made.name === (typed || 'Poker card') && made.row === made.name + ' 1', made);
+    await shot(`7-${title.toLowerCase().replace(/ /g, '-')}`);
+  }
+  await press('z', 90, 2);
+  see('one undo takes the last deck away again', await count() === had + 3, await count());
 });

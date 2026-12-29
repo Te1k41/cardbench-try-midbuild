@@ -300,6 +300,22 @@ const Design = App.views.design = {
     return got;
   },
 
+  // Small pictures of the layouts in "Add a piece", drawn at the size that is chosen. Cards only.
+  previews(dialog) {
+    const kind = $('select[name=k]', dialog), box = $('.layouts', dialog);
+    const draw = () => {
+      const size = Make.KINDS[kind.value], was = $('input:checked', box)?.value || 'plain';
+      box.hidden = size.kind !== 'card';
+      if (box.hidden) return;
+      box.innerHTML = '<legend>Start from</legend>' + [['plain', 'Plain'], ...C.LAYOUTS].map(([key, title]) => {
+        const p = Make.laidOut('Name', size, key);
+        return `<label><input type="radio" name="lay" value="${key}" ${key === was ? 'checked' : ''}><span class="thumb" style="aspect-ratio:${size.w}/${size.h}">${R.face(App.game, p, p.rows[0], 'front', { edit: true })}</span>${title}</label>`;
+      }).join('');
+    };
+    kind.addEventListener('change', draw);
+    draw();
+  },
+
   // ---- the sheet ----
   // A column is a picture or colour column when a layer uses it that way.
   colKind(c) {
@@ -494,9 +510,9 @@ const Design = App.views.design = {
       copypiece: () => { const n = structuredClone(p); n.id = C.uid(); n.name += ' copy'; n.rows.forEach((r) => { r.id = C.uid(); }); [n.front, n.back].forEach((f) => f.layers.forEach((x) => { x.id = C.uid(); })); Design.change(() => g.pieces.push(n)); Design.pid = n.id; App.show(); },
       delpiece: () => { Design.change(() => { g.pieces = g.pieces.filter((x) => x !== p); }); Design.pid = null; App.show(); App.toast(`“${p.name}” deleted. Ctrl+Z brings it back.`); },
       addpiece: async () => {
-        const r = await App.dialog('Add a piece', `<label>What is it?<select name="k">${Object.keys(Make.KINDS).map((k) => `<option value="${esc(k)}">${esc(k.replace('|', ', '))}</option>`).join('')}</select></label><label>Name<input name="n" placeholder="Monsters, Coins, Map…"></label><p class="hint">Any size can be changed afterwards.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']]);
+        const r = await App.dialog('Add a piece', `<label>What is it?<select name="k">${Object.keys(Make.KINDS).map((k) => `<option value="${esc(k)}">${esc(k.replace('|', ', '))}</option>`).join('')}</select></label><label>Name<input name="n" placeholder="Monsters, Coins, Map…"></label><fieldset class="layouts"><legend>Start from</legend></fieldset><p class="hint">Any size can be changed afterwards.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']], Design.previews);
         if (!r.v) return;
-        const n = Make.piece(r.data.n.trim() || r.data.k.split('|')[0], Make.KINDS[r.data.k], Make.KINDS[r.data.k].kind === 'card' ? ['Name', 'Rules'] : ['Name']);
+        const n = Make.laidOut(r.data.n.trim() || r.data.k.split('|')[0], Make.KINDS[r.data.k], r.data.lay);
         Design.change(() => g.pieces.push(n)); Design.pid = n.id; Design.lid = null; Design.side = 'front'; App.show();
       },
     };

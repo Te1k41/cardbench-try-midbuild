@@ -149,3 +149,17 @@ test('copying to another deck: new ids, made smaller only where they would not f
   assert.deepEqual([t.x, t.id], [10, 'a'], 'the originals stay');
   assert.deepEqual(C.columnsNeeded([t, box], ['Name', 'Cost', 'Colour'], ['Colour']), ['Name', 'Cost']);
 });
+
+test('layouts: everything stays on the card at every size, and reads only its own columns', () => {
+  for (const [w, h] of [[63.5, 88.9], [57, 89], [44, 63], [70, 120], [70, 70]]) {
+    for (const [key] of C.LAYOUTS) {
+      const got = C.layout(key, w, h);
+      for (const [type, o] of got.layers) {
+        assert.ok(o.x >= 0 && o.y >= 0 && o.x + o.w <= w + 0.11 && o.y + o.h <= h + 0.11, `${key} ${w}x${h}: ${type} ${o.name} leaves the card`);
+        for (const c of [...C.columnsIn(o.text), ...C.columnsIn(o.src)]) assert.ok(got.cols.includes(c), `${key}: ${c}`);
+      }
+      assert.deepEqual(Object.keys(got.sample).filter((c) => !got.cols.includes(c)), []);
+    }
+  }
+  assert.equal(C.layout('plain', 63.5, 88.9), null);
+});

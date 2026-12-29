@@ -80,6 +80,7 @@ nav{display:flex;align-self:stretch;margin:0 auto 0 4px}nav button{border:0;bord
 #checks{border-radius:8px;padding:10px 14px;margin-bottom:16px;background:#e3f3e7}#checks.bad{background:#fff4d6}#checks ul{margin:6px 0 0;padding:0;list-style:none}#checks li button{border:0;background:none;padding:2px 0;text-decoration:underline;white-space:normal;text-align:left}
 
 dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shadow:0 20px 70px #0006;color:var(--ink)}dialog.wide{width:900px}dialog::backdrop{background:#16213d80}dialog form{padding:20px;display:grid;gap:14px}dialog h2{font-size:18px}.dbody{display:grid;gap:12px;max-height:64vh;overflow:auto;padding:2px}dialog footer{display:flex;justify-content:flex-end;gap:8px}
+.layouts{border:0;padding:0 5px 0 5px;margin:0;min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.layouts[hidden]{display:none}.layouts legend{padding:0;margin-bottom:4px}.layouts label{display:grid;justify-items:center;align-content:start;gap:4px;font-size:12px;text-align:center;cursor:pointer;position:relative}.layouts input{position:absolute;top:0;left:0;width:1px;height:1px;margin:0;padding:0;opacity:0}.layouts .thumb{display:block;width:100%;max-height:110px;outline:1px solid #16213d22;outline-offset:2px}.layouts .thumb svg{width:100%;height:100%;display:block}.layouts input:checked+.thumb{outline:3px solid var(--main)}.layouts input:focus-visible+.thumb{outline:3px solid #00a5dd}
 .icons,.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}.icons button{display:grid;justify-items:center;gap:4px;padding:10px 2px;font-size:12px}.pics{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.pic{position:relative}.pic button:first-child{width:100%;display:grid;gap:4px;padding:6px}.pic img{width:100%;height:100px;object-fit:contain}.pic span{overflow:hidden;text-overflow:ellipsis;font-size:12px}.pic .x{position:absolute;right:4px;top:4px;padding:0 7px}.search{display:flex;flex-wrap:wrap;gap:10px}.search button{padding:4px}
 @media(max-width:1250px){#status{display:none}#status.bad{display:block}.top #gname{width:120px}nav button{padding:0 9px}.sheetbar .hint,.v-sketch .bar .hint{display:none}}
 @media(max-width:1000px){.v-design{grid-template-columns:180px minmax(0,1fr) 230px}.v-dice{grid-template-columns:1fr}.top{overflow-x:auto}}
@@ -366,6 +367,26 @@ dialog{border:0;border-radius:12px;padding:0;width:440px;max-width:94vw;box-shad
     return from.filter((c) => used.includes(c) && !to.includes(c));
   };
 
+  // ---- ready-made card layouts, drawn for a poker card and stretched to the card's own size ----
+  C.LAYOUTS = [['title', 'Title and text'], ['picture', 'Picture and text'], ['full', 'Full picture'], ['number', 'Big number']];
+  C.layout = (key, w, h) => {
+    const kx = w / 63.5, ky = h / 88.9, k = Math.min(kx, ky), r = (n) => Math.round(n * 10) / 10;
+    const box = (name, x, y, bw, bh, o) => ({ name, x: r(x * kx), y: r(y * ky), w: r(bw * kx), h: r(bh * ky), ...o });
+    const text = (name, x, y, bw, bh, size, o) => ['text', box(name, x, y, bw, bh, { text: `{${name}}`, size: Math.max(4, Math.round(size * k * 2) / 2), align: 'center', valign: 'middle', ...o })];
+    const paper = ['rect', box('Paper', 4, 4, 55.5, 80.9, { fill: '#fbf6ea', radius: 2 })];
+    const picture = (x, y, bw, bh) => ['image', box('Picture', x, y, bw, bh, { src: '{Picture}', fit: 'cover' })];
+    const title = { font: 'Serif', bold: true };
+    const made = {
+      title: () => ({ bg: '#2f5d7c', cols: ['Name', 'Rules'], layers: [paper, text('Name', 7, 7, 49.5, 11, 15, title), ['rect', box('Line', 12, 20, 39.5, 0.4, { fill: '#2f5d7c', radius: 0 })], text('Rules', 8, 24, 47.5, 57, 10)] }),
+      picture: () => ({ bg: '#6b5b95', cols: ['Name', 'Picture', 'Rules'], layers: [paper, text('Name', 7, 6, 49.5, 9, 13, title), picture(7, 17, 49.5, 36), text('Rules', 8, 56, 47.5, 26, 9.5)] }),
+      full: () => ({ bg: '#23424a', cols: ['Name', 'Picture', 'Rules'], layers: [picture(0, 0, 63.5, 88.9), ['rect', box('Strip', 0, 67, 63.5, 17, { fill: '#fbf6ea', radius: 0, opacity: 92 })], text('Name', 4, 68, 55.5, 8, 13, title), text('Rules', 4, 76, 55.5, 7, 8)] }),
+      number: () => ({ bg: '#b8642a', cols: ['Name', 'Number', 'Rules'], layers: [paper, ['text', { ...text('Number', 7, 6, 16, 11, 20, title)[1], name: 'Corner', align: 'left' }], text('Number', 7, 20, 49.5, 34, 80, title), text('Name', 7, 57, 49.5, 10, 13, title), text('Rules', 8, 69, 47.5, 13, 9)] }),
+    }[key]?.();
+    if (!made) return null;
+    const words = { Rules: 'What this card does.', Number: '7' };
+    return { ...made, sample: Object.fromEntries(made.cols.filter((c) => words[c]).map((c) => [c, words[c]])) };
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);
 </script>
@@ -641,6 +662,14 @@ const Make = {
     g.pieces.push(Make.piece('Cards', Make.KINDS['Poker card|64 × 89 mm'], ['Name', 'Rules'], [Make.row({ Name: 'First card', Rules: 'What does it do?' })]));
     g.dice.push(Object.assign(Make.die('Six-sided die', 6), { n: 2 }));
     return g;
+  },
+  // A new piece in one of the ready-made layouts; a plain one when there is no such layout.
+  laidOut(name, size, key) {
+    const made = size.kind === 'card' && C.layout(key, size.w, size.h);
+    if (!made) return Make.piece(name, size, size.kind === 'card' ? ['Name', 'Rules'] : ['Name']);
+    const p = Make.piece(name, size, made.cols, [Make.row({ Name: `${name} 1`, ...made.sample })]);
+    p.front = { bg: made.bg, layers: made.layers.map(([type, o]) => Make.layer(type, o)) };
+    return p;
   },
   // A small complete game, so every part of the app has something to show.
   sample() {
@@ -1243,6 +1272,22 @@ const Design = App.views.design = {
     return got;
   },
 
+  // Small pictures of the layouts in "Add a piece", drawn at the size that is chosen. Cards only.
+  previews(dialog) {
+    const kind = $('select[name=k]', dialog), box = $('.layouts', dialog);
+    const draw = () => {
+      const size = Make.KINDS[kind.value], was = $('input:checked', box)?.value || 'plain';
+      box.hidden = size.kind !== 'card';
+      if (box.hidden) return;
+      box.innerHTML = '<legend>Start from</legend>' + [['plain', 'Plain'], ...C.LAYOUTS].map(([key, title]) => {
+        const p = Make.laidOut('Name', size, key);
+        return `<label><input type="radio" name="lay" value="${key}" ${key === was ? 'checked' : ''}><span class="thumb" style="aspect-ratio:${size.w}/${size.h}">${R.face(App.game, p, p.rows[0], 'front', { edit: true })}</span>${title}</label>`;
+      }).join('');
+    };
+    kind.addEventListener('change', draw);
+    draw();
+  },
+
   // ---- the sheet ----
   // A column is a picture or colour column when a layer uses it that way.
   colKind(c) {
@@ -1437,9 +1482,9 @@ const Design = App.views.design = {
       copypiece: () => { const n = structuredClone(p); n.id = C.uid(); n.name += ' copy'; n.rows.forEach((r) => { r.id = C.uid(); }); [n.front, n.back].forEach((f) => f.layers.forEach((x) => { x.id = C.uid(); })); Design.change(() => g.pieces.push(n)); Design.pid = n.id; App.show(); },
       delpiece: () => { Design.change(() => { g.pieces = g.pieces.filter((x) => x !== p); }); Design.pid = null; App.show(); App.toast(`“${p.name}” deleted. Ctrl+Z brings it back.`); },
       addpiece: async () => {
-        const r = await App.dialog('Add a piece', `<label>What is it?<select name="k">${Object.keys(Make.KINDS).map((k) => `<option value="${esc(k)}">${esc(k.replace('|', ', '))}</option>`).join('')}</select></label><label>Name<input name="n" placeholder="Monsters, Coins, Map…"></label><p class="hint">Any size can be changed afterwards.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']]);
+        const r = await App.dialog('Add a piece', `<label>What is it?<select name="k">${Object.keys(Make.KINDS).map((k) => `<option value="${esc(k)}">${esc(k.replace('|', ', '))}</option>`).join('')}</select></label><label>Name<input name="n" placeholder="Monsters, Coins, Map…"></label><fieldset class="layouts"><legend>Start from</legend></fieldset><p class="hint">Any size can be changed afterwards.</p>`, [['Cancel', ''], ['Add', 'ok', 'main']], Design.previews);
         if (!r.v) return;
-        const n = Make.piece(r.data.n.trim() || r.data.k.split('|')[0], Make.KINDS[r.data.k], Make.KINDS[r.data.k].kind === 'card' ? ['Name', 'Rules'] : ['Name']);
+        const n = Make.laidOut(r.data.n.trim() || r.data.k.split('|')[0], Make.KINDS[r.data.k], r.data.lay);
         Design.change(() => g.pieces.push(n)); Design.pid = n.id; Design.lid = null; Design.side = 'front'; App.show();
       },
     };

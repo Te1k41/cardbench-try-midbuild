@@ -69,6 +69,14 @@ const Make = {
     g.dice.push(Object.assign(Make.die('Six-sided die', 6), { n: 2 }));
     return g;
   },
+  // A new piece in one of the ready-made layouts; a plain one when there is no such layout.
+  laidOut(name, size, key) {
+    const made = size.kind === 'card' && C.layout(key, size.w, size.h);
+    if (!made) return Make.piece(name, size, size.kind === 'card' ? ['Name', 'Rules'] : ['Name']);
+    const p = Make.piece(name, size, made.cols, [Make.row({ Name: `${name} 1`, ...made.sample })]);
+    p.front = { bg: made.bg, layers: made.layers.map(([type, o]) => Make.layer(type, o)) };
+    return p;
+  },
   // A small complete game, so every part of the app has something to show.
   sample() {
     const g = Make.game('Last Boat In'), L = Make.layer;

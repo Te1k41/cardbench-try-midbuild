@@ -274,5 +274,25 @@
     return from.filter((c) => used.includes(c) && !to.includes(c));
   };
 
+  // ---- ready-made card layouts, drawn for a poker card and stretched to the card's own size ----
+  C.LAYOUTS = [['title', 'Title and text'], ['picture', 'Picture and text'], ['full', 'Full picture'], ['number', 'Big number']];
+  C.layout = (key, w, h) => {
+    const kx = w / 63.5, ky = h / 88.9, k = Math.min(kx, ky), r = (n) => Math.round(n * 10) / 10;
+    const box = (name, x, y, bw, bh, o) => ({ name, x: r(x * kx), y: r(y * ky), w: r(bw * kx), h: r(bh * ky), ...o });
+    const text = (name, x, y, bw, bh, size, o) => ['text', box(name, x, y, bw, bh, { text: `{${name}}`, size: Math.max(4, Math.round(size * k * 2) / 2), align: 'center', valign: 'middle', ...o })];
+    const paper = ['rect', box('Paper', 4, 4, 55.5, 80.9, { fill: '#fbf6ea', radius: 2 })];
+    const picture = (x, y, bw, bh) => ['image', box('Picture', x, y, bw, bh, { src: '{Picture}', fit: 'cover' })];
+    const title = { font: 'Serif', bold: true };
+    const made = {
+      title: () => ({ bg: '#2f5d7c', cols: ['Name', 'Rules'], layers: [paper, text('Name', 7, 7, 49.5, 11, 15, title), ['rect', box('Line', 12, 20, 39.5, 0.4, { fill: '#2f5d7c', radius: 0 })], text('Rules', 8, 24, 47.5, 57, 10)] }),
+      picture: () => ({ bg: '#6b5b95', cols: ['Name', 'Picture', 'Rules'], layers: [paper, text('Name', 7, 6, 49.5, 9, 13, title), picture(7, 17, 49.5, 36), text('Rules', 8, 56, 47.5, 26, 9.5)] }),
+      full: () => ({ bg: '#23424a', cols: ['Name', 'Picture', 'Rules'], layers: [picture(0, 0, 63.5, 88.9), ['rect', box('Strip', 0, 67, 63.5, 17, { fill: '#fbf6ea', radius: 0, opacity: 92 })], text('Name', 4, 68, 55.5, 8, 13, title), text('Rules', 4, 76, 55.5, 7, 8)] }),
+      number: () => ({ bg: '#b8642a', cols: ['Name', 'Number', 'Rules'], layers: [paper, ['text', { ...text('Number', 7, 6, 16, 11, 20, title)[1], name: 'Corner', align: 'left' }], text('Number', 7, 20, 49.5, 34, 80, title), text('Name', 7, 57, 49.5, 10, 13, title), text('Rules', 8, 69, 47.5, 13, 9)] }),
+    }[key]?.();
+    if (!made) return null;
+    const words = { Rules: 'What this card does.', Number: '7' };
+    return { ...made, sample: Object.fromEntries(made.cols.filter((c) => words[c]).map((c) => [c, words[c]])) };
+  };
+
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof window === 'undefined' ? globalThis : window);
